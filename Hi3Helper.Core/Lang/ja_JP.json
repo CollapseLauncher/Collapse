@@ -562,6 +562,13 @@
 
     "ImageBackground": "静止画背景の設定",
     "VideoBackground": "動画背景の設定",
+    "VideoBackground_RendererTitle": "動画背景レンダラーの設定",
+    "VideoBackground_RendererUseAsyncSwapChain": "非同期Direct3Dスワップチェーンレンダラーを使用する",
+    "VideoBackground_RendererUseAsyncSwapChainTooltip1": "スワップチェーンは、フレームの描画中にレンダリングバッファを切り替えて、描画されたフレームを直接画面に表示する機能です。",
+    "VideoBackground_RendererUseAsyncSwapChainTooltip2": "このレンダラーはUIスレッドに干渉することなく動作するため、UI操作中のカクつきやフレーム落ちを大幅に削減できます。",
+    "VideoBackground_RendererUseAsyncSwapChainTooltip3": "しかし、レンダラーを",
+    "VideoBackground_RendererUseAsyncSwapChainTooltip4": "をオンにしたまま有効にすると、一部のXAML構成効果（透明効果など）が正常に動作しない場合があります。",
+    "VideoBackground_RendererSwapChainPixelFormat": "Direct3Dスワップチェーンピクセルフォーマット",
     "VideoBackground_IsEnableAudio": "音を出す",
     "VideoBackground_IsEnableAcrylicBackground": "動画背景を使用中もUIに透明効果を付ける",
     "VideoBackground_ForceStaticImageOverVideoBackground": "強制的に静止画を背景に使う",
@@ -1837,6 +1844,18 @@
     "AutomaticSystemDecoder": "”自動”と同じですが、FFmpegは利用可能な場合はビルトインシステムデコーダーを使用してデコードします。",
     "ForceSystemDecoder": "FFmpegは、FFmpegライブラリ内で利用可能なデコーダーの代わりに、強制的にビルトインシステムデコーダーを使用します。デコーダーが利用できない場合、または適切に動画を再生できない場合は、このモードで再生するためにWindows Media Foundationコーデックを追加でインストールする必要がある場合があります。",
     "ForceFFmpegSoftwareDecoder": "”自動”と同じですが、FFmpegはハードウェアアクセラレーションデコーダーの代わりにソフトウェアベースのデコーダーを強制的に使用します。"
+  },
+
+  "_DictKvpImageBackgroundPixelFormat": {
+    "RGBA32_Float": "RGB＋アルファチャンネル（32ビットフロート）",
+    "RGBA16_Float": "RGB＋アルファチャンネル（16ビットフロート）",
+    "BGRA8_UInt": "BGR＋アルファチャンネル（8ビット符号なし整数）"
+  },
+
+  "_DictKvpImageBackgroundPixelFormatTooltip": {
+    "RGBA32_Float": "RGBAピクセル配列を使用し、32ビット浮動小数点精度で、SDRとHDRの両方の動画を表示できます。ただし、このモードはほとんどのグラフィックボードでサポートされていない可能性があります。",
+    "RGBA16_Float": "RGBAピクセル配列を使用し、16ビット浮動小数点精度で、SDRとHDRの両方の動画を表示できます。",
+    "BGRA8_UInt": "BGRAピクセル配列を使用し、8ビット符号なし整数精度で、SDRの動画のみを表示できます。"
   },
 
   "_OOBEAgreementMenu": {
