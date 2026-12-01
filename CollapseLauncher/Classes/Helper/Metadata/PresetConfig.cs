@@ -62,6 +62,11 @@ namespace CollapseLauncher.Helper.Metadata
         Genshin,
         StarRail,
         Zenless,
+        PetitPlanet,
+        NexusAnima,
+        Varsapura,
+        NodusFall,
+        HoYoGeneric,
         Plugin,
         Unknown = int.MinValue
     }

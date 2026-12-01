@@ -116,6 +116,7 @@ namespace CollapseLauncher.Pages.OOBE
                     GameNameType.Genshin => Path.Combine(AppExecutableDir, @"Assets\Images\GamePoster\poster_genshin.avif"),
                     GameNameType.StarRail => Path.Combine(AppExecutableDir, @"Assets\Images\GamePoster\poster_starrail.avif"),
                     GameNameType.Zenless => Path.Combine(AppExecutableDir, @"Assets\Images\GamePoster\poster_zzz.avif"),
+                    GameNameType.PetitPlanet => Path.Combine(AppExecutableDir, @"Assets\Images\GamePoster\poster_planet.avif"),
                     _ => DecideOtherPosterPath(config)
                 };
                 _gameLogoPath = config.ZoneLogoURL;

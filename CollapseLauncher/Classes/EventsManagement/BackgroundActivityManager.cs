@@ -58,11 +58,12 @@ namespace CollapseLauncher
         {
             string uri = presetConfig.GameType switch
             {
-                GameNameType.Honkai   => "ms-appx:///Assets/Images/GameLogo/honkai-logo.png",
-                GameNameType.Genshin  => "ms-appx:///Assets/Images/GameLogo/genshin-logo.png",
-                GameNameType.StarRail => "ms-appx:///Assets/Images/GameLogo/starrail-logo.png",
-                GameNameType.Zenless  => "ms-appx:///Assets/Images/GameLogo/zenless-logo.png",
-                _                     => "ms-appx:///Assets/Images/GameMascot/PaimonWhat.png"
+                GameNameType.Honkai      => "ms-appx:///Assets/Images/GameLogo/honkai-logo.png",
+                GameNameType.Genshin     => "ms-appx:///Assets/Images/GameLogo/genshin-logo.png",
+                GameNameType.StarRail    => "ms-appx:///Assets/Images/GameLogo/starrail-logo.png",
+                GameNameType.Zenless     => "ms-appx:///Assets/Images/GameLogo/zenless-logo.png",
+                GameNameType.PetitPlanet => "ms-appx:///Assets/Images/GameLogo/planet-logo.png",
+                _                        => "ms-appx:///Assets/Images/GameMascot/PaimonWhat.png"
             };
 
             if (presetConfig is not PluginPresetConfigWrapper pluginPresetConfig)

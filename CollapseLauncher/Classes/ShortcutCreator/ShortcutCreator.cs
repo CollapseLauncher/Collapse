@@ -22,11 +22,12 @@ namespace CollapseLauncher.ShortcutUtils
         {
             return preset.GameType switch
             {
-                GameNameType.Genshin => "icon-genshin.ico",
-                GameNameType.StarRail => "icon-starrail.ico",
-                GameNameType.Zenless => "icon-zenless.ico",
-                GameNameType.Plugin => $"{preset.ProfileName}.ico",
-                _ => "icon-honkai.ico"
+                GameNameType.Genshin     => "icon-genshin.ico",
+                GameNameType.StarRail    => "icon-starrail.ico",
+                GameNameType.Zenless     => "icon-zenless.ico",
+                GameNameType.PetitPlanet => "icon-planet.ico",
+                GameNameType.Plugin      => $"{preset.ProfileName}.ico",
+                _                        => "icon-honkai.ico"
             };
         }
 

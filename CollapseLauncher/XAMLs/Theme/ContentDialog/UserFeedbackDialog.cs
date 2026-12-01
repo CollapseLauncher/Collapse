@@ -99,12 +99,13 @@ namespace CollapseLauncher.XAMLs.Theme.ContentDialog
             try
             {
                 GamePresetProperty currentGameProperty = GamePropertyVault.GetCurrentGameProperty();
-                GameNameType gameNameType        = currentGameProperty.GamePreset.GameType;
+                GameNameType       gameNameType        = currentGameProperty.GamePreset.GameType;
                 relFilePath = gameNameType switch
                                      {
                                          GameNameType.Zenless => @"Assets\\Images\\GamePoster\\headerposter_zzz.png",
                                          GameNameType.Honkai => @"Assets\\Images\\GamePoster\\headerposter_honkai.png",
                                          GameNameType.StarRail => @"Assets\\Images\\GamePoster\\headerposter_starrail.png",
+                                         GameNameType.PetitPlanet => @"Assets\\Images\\GamePoster\\headerposter_planet.png",
                                          _ => @"Assets\\Images\\GamePoster\\headerposter_genshin.png"
                                      };
             }
