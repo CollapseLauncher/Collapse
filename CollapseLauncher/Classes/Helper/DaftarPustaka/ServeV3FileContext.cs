@@ -56,7 +56,7 @@ public class ServeV3FileContext
         int dateTimeLow  = unchecked((int)dateTimeAsLong);
         int dateTimeHigh = unchecked((int)(dateTimeAsLong >> 32));
 
-        int seed = ((saltLow | saltHigh) - (dateTimeLow | dateTimeHigh)) | (keyLength * ivLength);
+        int seed = ((saltLow ^ saltHigh) - (dateTimeLow ^ dateTimeHigh)) ^ (keyLength * ivLength);
 
         Random random = new(seed);
         if (key.Length != 0)
@@ -68,7 +68,7 @@ public class ServeV3FileContext
                        Math.Min(ContentFileHash.Length, key.Length));
 
             for (int i = 0; i < keyLength; i++)
-                key[i] |= (byte)random.Next();
+                key[i] ^= (byte)random.Next();
         }
 
         if (iv.Length != 0)
@@ -80,7 +80,7 @@ public class ServeV3FileContext
                        Math.Min(ContentFileHash.Length, iv.Length));
 
             for (int i = 0; i < ivLength; i++)
-                iv[i] |= (byte)random.Next();
+                iv[i] ^= (byte)random.Next();
         }
     }
 
