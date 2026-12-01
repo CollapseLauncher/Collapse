@@ -76,6 +76,17 @@ namespace CollapseLauncher
                     property.GameRepair   = new ZenlessRepair(uiElementParent, property.GameVersion, property.GameSettings);
                     property.GameInstall  = new ZenlessInstall(uiElementParent, property.GameVersion, property.GameSettings);
                     break;
+                case GameNameType.HoYoGeneric:
+                case GameNameType.NexusAnima:
+                case GameNameType.PetitPlanet:
+                case GameNameType.NodusFall:
+                case GameNameType.Varsapura:
+                    property.GameVersion  = new GameTypeHoYoGenericVersion(launcherApis, gamePreset);
+                    property.GameSettings = SettingsBase.CreateBaseFrom<DummyGameSettings>(property.GameVersion, true);
+                    property.GameCache    = null;
+                    property.GameRepair   = null;
+                    property.GameInstall  = new HoYoGenericInstall(uiElementParent, property.GameVersion, property.GameSettings);
+                    break;
                 case GameNameType.Plugin:
                     PluginPresetConfigWrapper pluginPresetConfig = (PluginPresetConfigWrapper)gamePreset;
                     PluginGameVersionWrapper  pluginGameVersion  = new(pluginPresetConfig);

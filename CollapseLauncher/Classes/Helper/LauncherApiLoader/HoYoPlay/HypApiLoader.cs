@@ -88,11 +88,15 @@ namespace CollapseLauncher.Helper.LauncherApiLoader.HoYoPlay
             // 2025-05-05: As per now, the Sophon resource information requires to be fetched first.
             //             This is mandatory due to latest Genshin Impact changes which removes zip
             //             packages and also version infos.
+            //
+            // 2026-12-02: Adding support for loading HoYoPlay Game Config API Endpoint (via
+            //             LoadLauncherHypGameConfig).
             await Task.WhenAll(LoadLauncherResourceSophon(onTimeoutRoutine, token),
                                LoadLauncherResource(onTimeoutRoutine, token),
                                LoadLauncherNews(onTimeoutRoutine, token),
                                LoadLauncherGameInfo(onTimeoutRoutine, token),
-                               LoadLauncherWpfInfo(onTimeoutRoutine, token));
+                               LoadLauncherWpfInfo(onTimeoutRoutine, token),
+                               LoadLauncherHypGameConfig(onTimeoutRoutine, token));
 
             InitializeFakeVersionInfo();
             PerformDebugRoutines();
@@ -440,6 +444,40 @@ namespace CollapseLauncher.Helper.LauncherApiLoader.HoYoPlay
 
             // Await all callbacks
             return Task.WhenAll(tasks);
+        }
+
+        #endregion
+
+        #region 6. Load HoYoPlay Game Launcher Config
+
+        private Task LoadLauncherHypGameConfig(
+            ActionOnTimeOutRetry? onTimeoutRoutine,
+            CancellationToken     token)
+        {
+            const string endpointFuncFrom = "getGamePackages";
+            const string endpointFuncTo   = "getGameConfigs";
+
+            if (PresetConfig?.LauncherResourceURL is not { } borrowedApiEndpoint)
+            {
+                return Task.CompletedTask;
+            }
+
+            string replacedApiEndpoint = borrowedApiEndpoint.Replace(endpointFuncFrom, endpointFuncTo, StringComparison.OrdinalIgnoreCase);
+            ActionTimeoutTaskAwaitableCallback<HypLauncherGameConfigApi?> retryCallback =
+                innerToken => ApiResourceHttpClient
+                             .GetFromCachedJsonAsync(replacedApiEndpoint,
+                                                     HypApiJsonContext.Default.HypLauncherGameConfigApi,
+                                                     null,
+                                                     innerToken)
+                             .ConfigureAwait(false);
+
+            return retryCallback
+               .WaitForRetryAsync(ExecutionTimeout,
+                                  ExecutionTimeoutStep,
+                                  ExecutionTimeoutAttempt,
+                                  onTimeoutRoutine,
+                                  result => LauncherGameConfig = result,
+                                  token);
         }
 
         #endregion
