@@ -213,7 +213,7 @@ namespace CollapseLauncher.InstallManager.Zenless
             return new GameInstallFileInfo
             {
                 GameDataFolderName = "ZenlessZoneZero_Data",
-                FoldersToDelete    = ["APMCrashReporter", "chunk_collapse", "LauncherPlugins", "ldiff"],
+                FoldersToDelete    = ["APMCrashReporter", "chunk", "LauncherPlugins", "ldiff"],
                 FilesToDelete =
                 [
                     "mhypbase.dll", "HoYoKProtect.sys", "GameAssembly.dll", "pkg_version", "config.ini", "^ZZZ.*",

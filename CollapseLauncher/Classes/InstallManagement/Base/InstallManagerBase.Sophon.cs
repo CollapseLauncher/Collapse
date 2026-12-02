@@ -44,7 +44,7 @@ namespace CollapseLauncher.InstallManager.Base
     internal partial class InstallManagerBase
     {
         #region Protected Virtual Properties
-        protected virtual string _gameSophonChunkDir => Path.Combine(GamePath, "chunk_collapse");
+        protected virtual string _gameSophonChunkDir => Path.Combine(GamePath, "chunk");
         #endregion
 
         #region Protected Properties
