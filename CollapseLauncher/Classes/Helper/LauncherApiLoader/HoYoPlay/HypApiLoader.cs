@@ -182,10 +182,15 @@ namespace CollapseLauncher.Helper.LauncherApiLoader.HoYoPlay
             HypGameInfoBranchData? branchPreloadField = gameBranchSophon.GamePreloadField;
             HypGameInfoBranchData? branchBaseField    = gameBranchSophon.GameMainField;
 
+            // Preload info only comes from the Sophon branch.
             if (branchPreloadField != null)
             {
                 gamePackage.PreDownload = new HypResourcePackageData();
                 AddFakeVersionInfo(branchPreloadField, gamePackage.PreDownload);
+            }
+            else
+            {
+                gamePackage.PreDownload = null;
             }
 
             if (branchBaseField == null)

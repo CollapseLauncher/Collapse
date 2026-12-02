@@ -181,9 +181,17 @@ namespace CollapseLauncher.GameManagement.Versioning
 
                 GameVersion? versionFromSophon  = GameDataSophonBranchPreload?.Tag;
                 GameVersion? versionFromPackage = GameDataPackagePreload?.CurrentVersion?.Version;
+                GameVersion? currentVersion     = GameVersionAPI;
 
                 GameVersion? versionDecided = TryGetVersionFromSophonOrPackage(versionFromSophon, versionFromPackage);
-                field ??= versionDecided == GameVersionAPI ? null : versionDecided;
+
+                // Preload version must be higher than the current one.
+                if (currentVersion.HasValue && versionDecided <= currentVersion)
+                {
+                    versionDecided = null;
+                }
+
+                field ??= versionDecided;
                 return field;
             }
         }
