@@ -350,18 +350,6 @@ namespace CollapseLauncher.InstallManager.Base
             List<GameInstallPackage> gamePackage,
             GameInstallStateEnum     gameState)
         {
-            // Get latest package result
-            GamePackageResult packageResult = GameVersionManager.GetGameLatestZip(gameState);
-
-            // If the game package list is empty, then return true as skips the prerequisite download
-            if (packageResult.MainPackage.Count == 0)
-            {
-                return true;
-            }
-
-            // Iterate the latest game package list
-            await TryAddResourceVersionList(packageResult, gamePackage, true);
-
             // Start getting the size of the packages
             await GetPackagesRemoteSize(gamePackage, Token!.Token);
 
@@ -2527,18 +2515,6 @@ namespace CollapseLauncher.InstallManager.Base
         {
             // Clean the package list
             packageList.Clear();
-
-            GamePackageResult packageDetail = usePreload
-                ? GameVersionManager.GetGamePreloadZip()
-                : GameVersionManager.GetGameLatestZip(gameState);
-
-            // If the package is not in plugin update state, then skip adding the package
-            if (gameState != GameInstallStateEnum.InstalledHavePlugin)
-            {
-                // Iterate the package resource version and add it into packageList
-                RearrangeDataListLocaleOrder(packageDetail.AudioPackage, x => x.Language);
-                await TryAddResourceVersionList(packageDetail, packageList);
-            }
 
             // Check if the existing installation has the plugin installed or not
             if (!await GameVersionManager.IsPluginVersionsMatch())

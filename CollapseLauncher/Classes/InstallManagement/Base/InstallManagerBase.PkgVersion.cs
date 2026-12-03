@@ -2,8 +2,8 @@
 using CollapseLauncher.Helper.JsonConverter;
 using CollapseLauncher.Helper.LauncherApiLoader.HoYoPlay;
 using CollapseLauncher.Helper.Loading;
-using CollapseLauncher.Interfaces.Class;
 using CollapseLauncher.Pages;
+using CollapseLauncher.RepairManagement;
 using Hi3Helper.Data;
 using Hi3Helper.EncTool.Parser.AssetIndex;
 using Hi3Helper.Http;
@@ -204,42 +204,6 @@ namespace CollapseLauncher.InstallManager.Base
             }
         }
 
-        protected virtual async Task<string> DownloadPkgVersion(DownloadClient downloadClient, GamePackageResult packageResult)
-        {
-            string? packageExtractBasePath = packageResult.UncompressedUrl;
-
-            // Check Fail-safe: Download pkg_version files if not exist
-            string pkgVersionPath = Path.Combine(GamePath, "pkg_version");
-            if (string.IsNullOrEmpty(packageExtractBasePath))
-            {
-                return pkgVersionPath;
-            }
-
-            // Check Fail-safe: Download main pkg_version file
-            string mainPkgVersionUrl = packageExtractBasePath.CombineURLFromString("pkg_version");
-            await downloadClient.DownloadAsync(mainPkgVersionUrl, pkgVersionPath, true);
-
-            // Check Fail-safe: Download audio pkg_version files
-            if (string.IsNullOrEmpty(_gameAudioLangListPathStatic) ||
-                string.IsNullOrEmpty(packageExtractBasePath))
-            {
-                return pkgVersionPath;
-            }
-
-            if (!File.Exists(_gameAudioLangListPathStatic))
-            {
-                throw new
-                    FileNotFoundException("Game does have audio lang index file but does not exist!"
-                                          + $" Expecting location: {_gameAudioLangListPathStatic}");
-            }
-
-            await DownloadOtherAudioPkgVersion(_gameAudioLangListPathStatic,
-                                               packageExtractBasePath,
-                                               downloadClient);
-
-            return pkgVersionPath;
-        }
-
         protected virtual async Task<(List<LocalFileInfo>, long)> GetUnusedFileInfoList(bool includeZipCheck)
         {
             try
@@ -257,33 +221,18 @@ namespace CollapseLauncher.InstallManager.Base
                 // Get game state
                 GameInstallStateEnum gameStateEnum = await GameVersionManager.GetGameState();
 
-                // Do pkg_version check if Zip Check is used
-                if (includeZipCheck)
-                {
-                    // Initialize new proxy-aware HttpClient
-                    using HttpClient httpClient = new HttpClientBuilder()
-                                                 .UseLauncherConfig(DownloadThreadWithReservedCount)
-                                                 .SetAllowedDecompression(DecompressionMethods.None)
-                                                 .Create();
+                // Initialize new proxy-aware HttpClient
+                using HttpClient httpClient = new HttpClientBuilder()
+                                             .UseLauncherConfig(DownloadThreadWithReservedCount)
+                                             .SetAllowedDecompression(DecompressionMethods.None)
+                                             .Create();
 
-                    DownloadClient    downloadClient = DownloadClient.CreateInstance(httpClient);
-                    GamePackageResult packageResult  = GameVersionManager.GetGameLatestZip(gameStateEnum);
+                // 2026-12-03: Fetch all assets from Sophon
+                List<FilePropertiesRemote> assetIndex = [];
+                await this.FetchAssetsFromSophonAsync(httpClient, assetIndex, _ => FileType.Generic, GameVersion, []);
 
-                    // Download pkg_version file (with additional audio ones)
-                    string pkgVersionPath = await DownloadPkgVersion(downloadClient, packageResult);
-
-                    // Check Fail-safe: If the main pkg_version still not exist, throw!
-                    bool isMainPkgVersionExist = File.Exists(pkgVersionPath);
-                    if (!isMainPkgVersionExist)
-                    {
-                        throw new FileNotFoundException("Cannot get the file list due to pkg_version file not exist!");
-                    }
-                }
-
-                // Try parse the pkg_versions (including the audio one)
-                List<LocalFileInfo> pkgFileInfo        = [];
-                HashSet<string>     pkgFileInfoHashSet = [];
-                await ParsePkgVersions2FileInfo(pkgFileInfo, pkgFileInfoHashSet, Token!.Token);
+                // Iterate only the relative path
+                HashSet<string> pkgFileInfoHashSet = [with(StringComparer.OrdinalIgnoreCase), .. assetIndex.Select(x => x.N)];
 
                 string[] ignoredFiles = [];
                 if (File.Exists(Path.Combine(GamePath, "@IgnoredFiles")))
@@ -302,48 +251,6 @@ namespace CollapseLauncher.InstallManager.Base
                 }
 
                 // Add pre-download zips into the ignored list 
-                GamePackageResult packagePreloadResult = GameVersionManager.GetGamePreloadZip();
-                if (packagePreloadResult.MainPackage.Count != 0 ||
-                    packagePreloadResult.AudioPackage.Count != 0)
-                {
-                    List<string> preDownloadZips = [];
-                    foreach (HypPackageData preloadPkg in packagePreloadResult.MainPackage)
-                    {
-                        GameInstallPackage pkg = new GameInstallPackage(preloadPkg,
-                                                                        GamePath,
-                                                                        packagePreloadResult.UncompressedUrl,
-                                                                        packagePreloadResult.Version)
-                        {
-                            PackageType = GameInstallPackageType.General
-                        };
-
-                        if (!string.IsNullOrEmpty(pkg.Name))
-                        {
-                            preDownloadZips.Add($"{pkg.Name}*");
-                        }
-                    }
-
-                    if (packagePreloadResult.AudioPackage.Count > 0)
-                    {
-                        preDownloadZips.AddRange(packagePreloadResult.AudioPackage
-                                                                     .Select(audioRes =>
-                                                                                 new GameInstallPackage(audioRes,
-                                                                                          GamePath)
-                                                                                 {
-                                                                                     PackageType =
-                                                                                         GameInstallPackageType.Audio
-                                                                                 })
-                                                                     .Where(pkgAudio =>
-                                                                                !string.IsNullOrEmpty(pkgAudio.Name))
-                                                                     .Select(pkgAudio => $"{pkgAudio.Name}*"));
-                    }
-
-                    if (preDownloadZips.Count > 0)
-                    {
-                        ignoredFiles = ignoredFiles.Concat(preDownloadZips).ToArray();
-                    }
-                }
-
                 if (ignoredFiles.Length > 0)
                     Logger.WriteLine($"[GetUnusedFileInfoList] Final ignored file list:\r\n{string.Join(", ", ignoredFiles)}",
                                  LogType.Scheme, true);
@@ -539,16 +446,17 @@ namespace CollapseLauncher.InstallManager.Base
                        localFileInfo.RelativePath.StartsWith("ldiff",          StringComparison.OrdinalIgnoreCase));
         }
 
-        protected virtual async Task GetRelativeLocalFilePaths(List<LocalFileInfo> localFileInfoList,
-                                                               bool includeZipCheck, GameInstallStateEnum gameState,
-                                                               CancellationToken token)
+        protected virtual async Task GetRelativeLocalFilePaths(List<LocalFileInfo>  localFileInfoList,
+                                                               bool                 includeZipCheck,
+                                                               GameInstallStateEnum gameState,
+                                                               CancellationToken    token)
         {
             await Task.Run(() =>
                            {
                                int           count          = 0;
                                long          totalSize      = 0;
                                string        gamePath       = GamePath;
-                               DirectoryInfo dirInfo        = new DirectoryInfo(gamePath);
+                               DirectoryInfo dirInfo        = new(gamePath);
                                int           updateInterval = 100; // Update UI every 100 files
                                int           processedCount = 0;
 

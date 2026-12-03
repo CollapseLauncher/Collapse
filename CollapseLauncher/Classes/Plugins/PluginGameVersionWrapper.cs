@@ -115,8 +115,6 @@ internal class PluginGameVersionWrapper : GameVersionBase, IGameVersion
     }
 
     public override DeltaPatchProperty? GetDeltaPatchInfo() => null;
-    public override GamePackageResult GetGameLatestZip(GameInstallStateEnum gameState) => GamePackageResult.Empty;
-    public override GamePackageResult GetGamePreloadZip() => GamePackageResult.Empty;
     public override List<HypChannelSdkData> GetGameSdkZip() => [];
     public override List<HypPluginPackageInfo> GetGamePluginZip() => [];
 

@@ -1,14 +1,8 @@
-﻿using CollapseLauncher.GameVersioning;
-using CollapseLauncher.Helper.Metadata;
+﻿using CollapseLauncher.Helper.Metadata;
 using CollapseLauncher.Helper.StreamUtility;
-using CollapseLauncher.InstallManager.Base;
 using CollapseLauncher.Interfaces;
-using CollapseLauncher.Interfaces.Class;
-using CollapseLauncher.Statics;
 using Hi3Helper;
-using Hi3Helper.Data;
 using Hi3Helper.EncTool.Parser.AssetIndex;
-using Hi3Helper.Http;
 using Hi3Helper.Sophon;
 using Hi3Helper.Sophon.Structs;
 using System;
@@ -26,89 +20,6 @@ namespace CollapseLauncher.InstallManager.Genshin;
 #nullable enable
 internal sealed partial class GenshinInstall
 {
-    private readonly List<PkgVersionProperties>               _repairAssetIndex     = [];
-    private readonly Dictionary<string, PkgVersionProperties> _repairAssetIndexDict = [];
-
-    protected override async Task<string> DownloadPkgVersion(DownloadClient     downloadClient,
-                                                             GamePackageResult? _)
-    {
-        string pkgVersionPath = Path.Combine(GamePath, "pkg_version");
-
-        // Build asset index by borrowing methods from GenshinRepair instance
-        // If game repair is not available, then skip.
-        GamePresetProperty presetProperty = GamePropertyVault.GetCurrentGameProperty();
-        if (presetProperty.GameRepair is not GenshinRepair genshinRepairInstance)
-        {
-            return pkgVersionPath;
-        }
-
-        // Clear last asset index list
-        _repairAssetIndex.Clear();
-        _repairAssetIndexDict.Clear();
-        
-        // Initialize asset index and load it from GenshinRepair instance
-        await genshinRepairInstance.BuildPrimaryManifest(downloadClient,
-                                                         _repairAssetIndex,
-                                                         _repairAssetIndexDict,
-                                                         CancellationToken.None);
-
-        /*
-        // Call and borrow persistent manifest method from GenshinRepair instance
-        await genshinRepairInstance.BuildPersistentManifest(downloadClient,
-                                                            null!,
-                                                            _repairAssetIndex,
-                                                            _repairAssetIndexDict,
-                                                            CancellationToken.None);
-        */
-
-        return pkgVersionPath;
-    }
-
-    protected override ValueTask ParsePkgVersions2FileInfo(List<LocalFileInfo> pkgFileInfo,
-                                                           HashSet<string>     pkgFileInfoHashSet,
-                                                           CancellationToken   token)
-    {
-        foreach (PkgVersionProperties asset in _repairAssetIndex)
-        {
-            string relativePath = asset.remoteName;
-            ConverterTool.NormalizePathInplaceNoTrim(relativePath);
-
-            if (!pkgFileInfoHashSet.Add(relativePath))
-            {
-                continue;
-            }
-
-            LocalFileInfo assetLocalInfo = new LocalFileInfo
-            {
-                FileName     = Path.GetFileName(asset.remoteName),
-                RelativePath = relativePath,
-                FileSize     = asset.fileSize,
-                FullPath     = Path.Combine(GamePath, asset.remoteName)
-            };
-            assetLocalInfo.IsFileExist = File.Exists(assetLocalInfo.FullPath);
-
-            pkgFileInfo.Add(assetLocalInfo);
-        }
-
-        string? execPrefix = Path.GetFileNameWithoutExtension(GameVersionManager.GamePreset.GameExecutableName);
-        if (string.IsNullOrEmpty(execPrefix))
-        {
-            return ValueTask.CompletedTask;
-        }
-
-        string        basePersistentPath = $"{execPrefix}_Data\\Persistent";
-        List<string>? audioLangList      = (GameVersionManager as GameTypeGenshinVersion)?.AudioVoiceLanguageList;
-        string        audioLangListPath  = Path.Combine(GamePath, basePersistentPath, "audio_lang_14");
-
-        // Filter unnecessary files
-        if (audioLangList != null)
-        {
-            GenshinRepair.EliminateUnnecessaryAssetIndex(audioLangListPath, audioLangList, pkgFileInfo, '\\', x => x.FullPath);
-        }
-
-        return ValueTask.CompletedTask;
-    }
-
     public static async Task<string> DownloadPkgVersionStatic(HttpClient                   client,
                                                               IGameVersion                 gameVersionManager,
                                                               string                       gameBasePath,
