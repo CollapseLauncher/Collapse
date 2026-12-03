@@ -1308,24 +1308,13 @@ namespace CollapseLauncher.InstallManager.Base
 
         #region Sophon Audio/Voice-Packs Locale Methods
 
-        protected virtual int GetSophonLocaleCodeIndex(SophonManifestBuildData sophonData, string lookupName)
-        {
-            List<string?> localeList = sophonData.ManifestIdentityList
-                                                .Where(x => IsValidLocaleCode(x.MatchingField))
-                                                .Select(x => x.MatchingField?.ToLower())
-                                                .ToList();
-
-            int index = localeList.IndexOf(lookupName);
-            return Math.Max(0, index);
-        }
-
         protected virtual Dictionary<string, string> GetSophonLanguageDisplayDictFromVoicePackList(SophonManifestBuildData sophonData)
         {
             Dictionary<string, string> value = new(StringComparer.OrdinalIgnoreCase);
             foreach (SophonManifestBuildIdentity identity in sophonData.ManifestIdentityList)
             {
                 // Check the lang ID and add the translation of the language to the list
-                string? localeCode = identity.MatchingField?.ToLower();
+                string? localeCode = identity.MatchingField?.ToLowerInvariant();
                 if (string.IsNullOrEmpty(localeCode) || !IsValidLocaleCode(localeCode))
                 {
                     continue;
