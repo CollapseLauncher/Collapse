@@ -3,19 +3,16 @@ using CollapseLauncher.Helper;
 using CollapseLauncher.Helper.LauncherApiLoader.HoYoPlay;
 using CollapseLauncher.Helper.Metadata;
 using CollapseLauncher.InstallManager.Zenless;
-using CollapseLauncher.Interfaces.Class;
-using Hi3Helper;
+using CollapseLauncher.RepairManagement;
 using Hi3Helper.Data;
 using Hi3Helper.EncTool.Parser.AssetIndex;
 using Hi3Helper.EncTool.Parser.Sleepy;
 using Hi3Helper.Http;
 using Hi3Helper.Log;
 using Hi3Helper.Shared.ClassStruct;
-using Hi3Helper.Shared.Region;
 using System;
 using System.Buffers;
 using System.Collections.Generic;
-using System.Data;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -57,7 +54,7 @@ namespace CollapseLauncher
                 if (!IsCacheUpdateMode)
                 {
                     // Get the primary manifest
-                    await GetPrimaryManifest(hashSet, assetIndex, token);
+                    await GetPrimaryManifest(client, hashSet, assetIndex, token);
                 }
 
                 // Execute on non-recover main mode
@@ -136,7 +133,8 @@ namespace CollapseLauncher
 
         #region PrimaryManifest
         private async Task GetPrimaryManifest(
-            Dictionary<string, FilePropertiesRemote> alternateHashSet,
+            HttpClient                               client,
+            Dictionary<string, FilePropertiesRemote> hashSet,
             List<FilePropertiesRemote>               assetIndex,
             CancellationToken                        token)
         {
@@ -145,92 +143,40 @@ namespace CollapseLauncher
             if (IsCacheUpdateMode)
                 return;
 
-            // Initialize repo metadata
-            try
+            await this.FetchAssetsFromSophonAsync(client,
+                                                  assetIndex,
+                                                  DetermineFileTypeFromExtension,
+                                                  GameVersion,
+                                                  ["en-us", "zh-cn", "ja-jp", "ko-kr"],
+                                                  token);
+
+            string gamePath = GamePath;
+
+            foreach (FilePropertiesRemote asset in assetIndex)
             {
-                // Get the metadata
-                Dictionary<string, string> repoMetadata = await FetchMetadata(token);
-
-                // Check for manifest. If it doesn't exist, then throw and warn the user
-                if (!repoMetadata.TryGetValue(GameVersion.VersionString, out string value))
-                {
-                    // If version override is on, then throw
-                    if (IsVersionOverride)
-                        throw new VersionNotFoundException($"Manifest for {GameVersionManager.GamePreset.ZoneName} (version: {GameVersion.VersionString}) doesn't exist! Please contact @neon-nyan or open an issue for this!");
-
-                    // Otherwise, fallback to the launcher's pkg_version
-                    GamePackageResult latestZipApi = GameVersionManagerCast?.GetGameLatestZip(GameInstallStateEnum.Installed);
-                    string latestZipApiUrl = latestZipApi?.UncompressedUrl ?? "";
-
-                    // Throw if latest zip api URL returns null
-                    if (string.IsNullOrEmpty(latestZipApiUrl))
-                        throw new NullReferenceException("Cannot find latest zip api url while failing back to pkg_version");
-
-                    // Assign the URL based on the version
-                    GameRepoURL = latestZipApiUrl;
-
-                    // Combine pkg_version url
-                    latestZipApiUrl = latestZipApiUrl.CombineURLFromString("pkg_version");
-
-                    // Read pkg_version stream response
-                    await using Stream stream = await FallbackCDNUtil.GetHttpStreamFromResponse(latestZipApiUrl, token);
-                    await foreach (FilePropertiesRemote asset in stream
-                        .EnumerateStreamToPkgVersionPropertiesAsync(token)
-                        .RegisterMainCategorizedAssetsToHashSetAsync(assetIndex, alternateHashSet, GamePath, GameRepoURL, token))
-                    {
-                        // If entry is null (means, an existing entry has been overwritten), then next
-                        if (asset == null)
-                            continue;
-
-                        assetIndex.Add(asset);
-                    }
-                }
-
-                // Assign the URL based on the version
-                GameRepoURL = value;
+                hashSet.TryAdd(asset.N.AsSpan().ToString(), asset);
+                asset.N = Path.Combine(gamePath, asset.N);
             }
-            // If the base._isVersionOverride is true, then throw. This sanity check is required if the delta patch is being performed.
-            catch when (IsVersionOverride) { throw; }
-
-            // Fetch the asset index from CDN
-            // Set asset index URL
-            string urlIndex = string.Format(LauncherConfig.AppGameRepairIndexURLPrefix, GameVersionManager.GamePreset.ProfileName, GameVersion.VersionString) + ".binv2";
-
-            // Start downloading asset index using FallbackCDNUtil and return its stream
-            await using Stream assetIndexStream = await FallbackCDNUtil.TryGetCDNFallbackStream(urlIndex, token: token);
-
-            // Deserialize asset index and set it to list
-            AssetIndexV2               parserTool = new();
-            List<PkgVersionProperties> pkgVersion = parserTool.Deserialize(assetIndexStream, out DateTime timestamp);
-            Logger.WriteLine($"Asset index timestamp: {timestamp}", LogType.Default, true);
-
-            if (GameRepoURL == null)
-            {
-                return;
-            }
-
-            // Convert the pkg version list to asset index
-            foreach (FilePropertiesRemote entry in pkgVersion.RegisterMainCategorizedAssetsToHashSet(assetIndex, alternateHashSet, GamePath, GameRepoURL))
-            {
-                // If entry is null (means, an existing entry has been overwritten), then next
-                if (entry == null)
-                    continue;
-
-                assetIndex.Add(entry);
-            }
-
-            // Clear the pkg version list
-            pkgVersion.Clear();
         }
 
-        private async Task<Dictionary<string, string>> FetchMetadata(CancellationToken token)
+        private static FileType DetermineFileTypeFromExtension(string fileName)
         {
-            // Set metadata URL
-            string urlMetadata = string.Format(LauncherConfig.AppGameRepoIndexURLPrefix, GameVersionManagerCast!.GamePreset.ProfileName);
+            if (fileName.EndsWith(".blk", StringComparison.OrdinalIgnoreCase))
+            {
+                return FileType.Block;
+            }
 
-            // Start downloading metadata using FallbackCDNUtil
-            await using Stream stream = await FallbackCDNUtil.TryGetCDNFallbackStream(urlMetadata, token: token);
-            return await stream.DeserializeAsync(CoreLibraryJsonContext.Default.DictionaryStringString, token: token);
+            if (fileName.EndsWith(".usm", StringComparison.OrdinalIgnoreCase))
+            {
+                return FileType.Video;
+            }
+
+            if (fileName.EndsWith(".pck", StringComparison.OrdinalIgnoreCase))
+            {
+                return FileType.Audio;
+            }
+
+            return FileType.Generic;
         }
         #endregion
 
@@ -486,15 +432,14 @@ namespace CollapseLauncher
 
             static bool Remove(HypResourcePluginData pluginData, FilePropertiesRemote asset)
             {
-                var pluginList = pluginData.Plugins;
+                List<HypPluginPackageInfo> pluginList = pluginData.Plugins;
                 bool remove = pluginList
                    .Any(plugin =>
                             plugin.PluginPackage?
                                   .PackageAssetValidationList
                                   .Any(validate =>
                                            !string.IsNullOrEmpty(validate.FilePath) &&
-                                           (asset.N.Contains(validate.FilePath) ||
-                                            asset.RN.Contains(validate.FilePath))) ?? false);
+                                           asset.N.Contains(validate.FilePath)) ?? false);
 
                 if (remove)
                 {
