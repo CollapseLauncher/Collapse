@@ -10,6 +10,7 @@
 using CollapseLauncher.Dialogs;
 using CollapseLauncher.Extension;
 using CollapseLauncher.Helper;
+using CollapseLauncher.Helper.Metadata;
 using CollapseLauncher.Helper.StreamUtility;
 using CollapseLauncher.XAMLs.Theme.ContentDialog;
 using Hi3Helper.Data;
@@ -266,8 +267,7 @@ namespace CollapseLauncher.InstallManager.Base
                         Dictionary<string, string> voLanguageDict =
                             GetSophonLanguageDisplayDictFromVoicePackList(sophonMainInfoPair.OtherSophonBuildData);
 
-                        const string VOLanguageDefaultId = "ja-jp";
-
+                        string defaultVoSelection = GetSophonDefaultVOLanguageFromConfig();
                         if (voLanguageDict.Count != 0)
                         {
                             // Now we only add VO list if the file actually exist.
@@ -291,7 +291,7 @@ namespace CollapseLauncher.InstallManager.Base
 
                                 if (_sophonVOLanguageList.Count == 0)
                                 {
-                                    _sophonVOLanguageList.Add(VOLanguageDefaultId);
+                                    _sophonVOLanguageList.Add(defaultVoSelection);
                                 }
                             }
                             else
@@ -473,6 +473,15 @@ namespace CollapseLauncher.InstallManager.Base
                     }
                 }
             }
+        }
+
+        private string GetSophonDefaultVOLanguageFromConfig()
+        {
+            PresetConfig presetConfig = GameVersionManager.GamePreset;
+            if (presetConfig.LauncherSpriteURLMultiLangFallback?.Equals("zh-cn", StringComparison.OrdinalIgnoreCase) ?? false)
+                return "zh-cn";
+
+            return "en-us";
         }
 
         private async Task<List<SophonAsset>> GetSophonAssetListFromPair(
@@ -1349,18 +1358,15 @@ namespace CollapseLauncher.InstallManager.Base
             }
 
             // Read all the existing list
-            List<string> langList = File.Exists(_gameAudioLangListPathStatic)
-                ? File.ReadAllLines(_gameAudioLangListPathStatic).ToList()
-                : [];
+            HashSet<string> langList = File.Exists(_gameAudioLangListPathStatic)
+                ? [with(StringComparer.OrdinalIgnoreCase), .. File.ReadAllLines(_gameAudioLangListPathStatic)]
+                : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             // Try lookup if there is a new language list, then add it to the list
             foreach (string packageLocaleCodeString in sophonVOList)
             {
                 string langString = GetLanguageStringByLocaleCode(packageLocaleCodeString);
-                if (!langList.Contains(langString, StringComparer.OrdinalIgnoreCase))
-                {
-                    langList.Add(langString);
-                }
+                langList.Add(langString);
             }
 
             // Create the audio lang list file

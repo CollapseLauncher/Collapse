@@ -257,7 +257,7 @@ namespace CollapseLauncher.InstallManager.Base
 
                 // Get the list of the local file paths
                 List<LocalFileInfo> localFileInfo = [];
-                await GetRelativeLocalFilePaths(localFileInfo, includeZipCheck, gameStateEnum, Token.Token);
+                await GetRelativeLocalFilePaths(localFileInfo, includeZipCheck, gameStateEnum, Token!.Token);
 
                 // Get and filter the unused file from the pkg_versions and ignoredFiles
                 List<LocalFileInfo> unusedFileInfo = [];

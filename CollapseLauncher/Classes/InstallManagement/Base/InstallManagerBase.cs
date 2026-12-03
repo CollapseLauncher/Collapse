@@ -115,9 +115,35 @@ namespace CollapseLauncher.InstallManager.Base
             Path.Combine(GamePath,
                          $"{Path.GetFileNameWithoutExtension(GameVersionManager.GamePreset.GameExecutableName)}_Data");
 
-        protected virtual string _gameDataPersistentPath => Path.Combine(_gameDataPath, "Persistent");
-        protected virtual string? _gameAudioLangListPath => null!;
-        protected virtual string? _gameAudioLangListPathStatic => null!;
+        protected virtual string  _gameDataPersistentPath => Path.Combine(_gameDataPath, "Persistent");
+        protected virtual string? _gameAudioLangListPath  => _gameAudioLangListPathStatic;
+        protected virtual string? _gameAudioLangListPathStatic
+        {
+            get
+            {
+                string gameId  = GameVersionManager.GameId;
+                string gameBiz = GameVersionManager.GameBiz;
+
+                string? targetPath = null;
+                if (GameVersionManager.LauncherApi is HypApiLoader hypApiLoader &&
+                    (hypApiLoader.LauncherGameConfig?.Data?.TryFindByBizOrId(gameBiz, gameId, out HypLauncherGameConfigEntry? configEntry) ?? false))
+                {
+                    string? appPath = configEntry.AudioPkgScanDir;
+                    if (string.IsNullOrEmpty(appPath))
+                        return null;
+
+                    if (appPath.StartsWith('%'))
+                    {
+                        targetPath = Environment.ExpandEnvironmentVariables(appPath);
+                    }
+
+                    targetPath ??= Path.Combine(GamePath, appPath);
+                }
+
+                return targetPath;
+            }
+        }
+
         protected IRepair? _gameRepairTool { get; set; }
         protected bool _canDeleteHdiffReference => !File.Exists(Path.Combine(GamePath, "@NoDeleteHdiffReference"));
         protected bool _canDeleteZip => !File.Exists(Path.Combine(GamePath, "@NoDeleteZip"));
