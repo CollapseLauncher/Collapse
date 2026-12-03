@@ -297,7 +297,7 @@ namespace CollapseLauncher.InstallManager.Base
                             else
                             {
                                 (HashSet<string>? addedVos, string? setAsDefaultVo) =
-                                    await SimpleDialogs.Dialog_ChooseAudioLanguageChoice(voLanguageDict);
+                                    await SimpleDialogs.Dialog_ChooseAudioLanguageChoice(voLanguageDict, defaultLocaleCode: defaultVoSelection);
 
                                 if (addedVos == null || setAsDefaultVo == null)
                                 {
