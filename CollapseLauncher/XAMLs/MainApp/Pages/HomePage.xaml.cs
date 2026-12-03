@@ -909,7 +909,9 @@ namespace CollapseLauncher.Pages
         {
             string cacheFolder = CurrentGameProperty.GameVersion?.GameDirAppDataPath;
             Logger.WriteLine($"Opening Game Folder:\r\n\t{cacheFolder}");
+
             if (string.IsNullOrEmpty(cacheFolder)) return;
+            Directory.CreateDirectory(cacheFolder);
             
             try
             {
@@ -933,16 +935,11 @@ namespace CollapseLauncher.Pages
 
         private async void OpenScreenshotFolderButton_Click(object sender, RoutedEventArgs e)
         {
-            string ScreenshotFolder = Path.Combine(NormalizePath(GameDirPath), CurrentGameProperty.GameVersion?.GamePreset.GameType switch
-            {
-                GameNameType.StarRail => $"{Path.GetFileNameWithoutExtension(CurrentGameProperty.GameVersion.GamePreset.GameExecutableName)}_Data\\ScreenShots",
-                _ => "ScreenShot"
-            });
+            string screenshotFolder = CurrentGameProperty.GameVersion?.GameDirScreenshotPath ?? "";
+            Logger.WriteLine($"Opening Screenshot Folder:\r\n\t{screenshotFolder}");
 
-            Logger.WriteLine($"Opening Screenshot Folder:\r\n\t{ScreenshotFolder}");
-
-            if (!Directory.Exists(ScreenshotFolder))
-                Directory.CreateDirectory(ScreenshotFolder);
+            if (!string.IsNullOrEmpty(screenshotFolder) && !Directory.Exists(screenshotFolder))
+                Directory.CreateDirectory(screenshotFolder);
 
             try
             {
@@ -953,7 +950,7 @@ namespace CollapseLauncher.Pages
                         {
                             UseShellExecute = true,
                             FileName        = ExplorerPath,
-                            Arguments       = ScreenshotFolder
+                            Arguments       = screenshotFolder
                         }
                     }.Start());
             }

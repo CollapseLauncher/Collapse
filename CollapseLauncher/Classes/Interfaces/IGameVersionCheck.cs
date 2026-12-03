@@ -66,6 +66,11 @@ namespace CollapseLauncher.Interfaces
         string GameDirAppDataPath { get; }
 
         /// <summary>
+        /// Returns the screenshot path of the game
+        /// </summary>
+        string? GameDirScreenshotPath { get; }
+
+        /// <summary>
         /// Returns or sets the game preset
         /// </summary>
         PresetConfig GamePreset { get; }

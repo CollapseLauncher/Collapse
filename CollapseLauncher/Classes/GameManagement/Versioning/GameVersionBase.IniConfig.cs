@@ -1,12 +1,12 @@
 ﻿using CollapseLauncher.Helper.LauncherApiLoader.HoYoPlay;
 using CollapseLauncher.Helper.Metadata;
+using CollapseLauncher.Helper.StreamUtility;
 using Hi3Helper.Data;
 using Hi3Helper.Log;
 using Hi3Helper.Plugin.Core.Management;
 using Hi3Helper.Shared.Region;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Text;
 using System.Threading.Tasks;
@@ -103,13 +103,73 @@ namespace CollapseLauncher.GameManagement.Versioning
             }
         }
 
-        [field: AllowNull, MaybeNull]
         public virtual string GameDirAppDataPath
-            => field ??= Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-                                      "AppData",
-                                      "LocalLow",
-                                      $"{VendorTypeProp.VendorType}",
-                                      GamePreset.InternalGameNameInConfig ?? string.Empty);
+        {
+            get
+            {
+                string gameId  = GameId;
+                string gameBiz = GameBiz;
+
+                string? targetPath = null;
+                if (LauncherApi is HypApiLoader hypApiLoader &&
+                    (hypApiLoader.LauncherGameConfig?.Data?.TryFindByBizOrId(gameBiz, gameId, out HypLauncherGameConfigEntry? configEntry) ?? false))
+                {
+                    string? appPath = configEntry.GameCachedResDir ??
+                                      configEntry.GameLogGenDir;
+
+                    if (string.IsNullOrEmpty(appPath))
+                        goto Fallback;
+
+                    if (appPath.StartsWith('%'))
+                    {
+                        targetPath = Environment.ExpandEnvironmentVariables(appPath);
+                    }
+
+                    targetPath ??= Path.Combine(GameDirPath, appPath);
+                }
+
+            Fallback:
+                targetPath ??= Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                                            "AppData",
+                                            "LocalLow",
+                                            $"{VendorTypeProp.VendorType}",
+                                            GamePreset.InternalGameNameInConfig ?? string.Empty);
+
+                return targetPath.GetFullyQualifiedPath();
+            }
+        }
+
+        public virtual string GameDirScreenshotPath
+        {
+            get
+            {
+                string? targetPath = null;
+                string  gameId     = GameId;
+                string  gameBiz    = GameBiz;
+
+                if (LauncherApi is HypApiLoader hypApiLoader &&
+                    (hypApiLoader.LauncherGameConfig?.Data?.TryFindByBizOrId(gameBiz, gameId, out HypLauncherGameConfigEntry? configEntry) ?? false) &&
+                    configEntry.GameScreenshotDir is { } relativeScreenshotDir)
+                {
+                    if (relativeScreenshotDir.StartsWith('%'))
+                    {
+                        targetPath = Environment.ExpandEnvironmentVariables(relativeScreenshotDir);
+                    }
+                    else
+                    {
+                        targetPath = Path.Combine(GameDirPath.NormalizePath(), relativeScreenshotDir);
+                    }
+                }
+
+                targetPath ??= Path.Combine(GameDirPath.NormalizePath(), GamePreset.GameType switch
+                {
+                    GameNameType.StarRail => $"{Path.GetFileNameWithoutExtension(GamePreset.GameExecutableName)}_Data\\ScreenShots",
+                    _ => "ScreenShot"
+                });
+
+                return targetPath.GetFullyQualifiedPath();
+            }
+        }
 
         public virtual string GameOutputLogName
             => GameType switch
