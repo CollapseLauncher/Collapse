@@ -1485,7 +1485,7 @@
     "UpdateHeader4": "속도:",
     "UpdateHeader5PlaceHolder": "업데이트 다운로드 중 [- / -]:",
 
-    "UpdateForcedHeader": "The launcher will be forcibly updated due to urgent fixes required to maintain functionality.",
+    "UpdateForcedHeader": "긴급 변경 사항으로 인해 런처가 정상적으로 작동하도록 강제 업데이트가 이루어질 예정이에요.",
 
     "UpdateStatus1": "업데이트 불러오는 중:",
     "UpdateMessage1": "업데이트 저장소에 연결하는 중...",
