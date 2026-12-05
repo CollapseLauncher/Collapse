@@ -34,9 +34,9 @@
 
     <ItemGroup>
         <PackageReference Include="CommunityToolkit.Common" Version="8.4.2" />
-        <PackageReference Include="CommunityToolkit.WinUI.Triggers" Version="8.2.251219" />
-        <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2957" />
-        <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.6.5" />
+        <PackageReference Include="CommunityToolkit.WinUI.Triggers" Version="8.3.261203" />
+        <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
+        <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
         <PackageReference Include="Microsoft.Windows.CsWinRT" Version="2.3.1" />
     </ItemGroup>
 
