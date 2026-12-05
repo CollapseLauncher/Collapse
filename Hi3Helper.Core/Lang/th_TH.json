@@ -858,10 +858,10 @@
     "ListViewFooterWarning1": "คุณต้องรีสตาร์ทตัวเปิดโปรแกรมเพื่อให้การเปลี่ยนแปลงมีผล!",
     "ListViewFooterRestartButton": "รีสตาร์ทตัวเปิดโปรแกรม",
 
-    "RightPanelImportTitle1": "Click to Browse or drop a",
+    "RightPanelImportTitle1": "คลิกเพื่อเพิ่ม",
     "RightPanelImportTitle2": "หรือ",
     "RightPanelImportTitle3": "",
-    "RightPanelImportTitle4": "Drop plugin files anywhere in this panel",
+    "RightPanelImportTitle4": "ตรงไหนก็ได้ในกล่องนี้!",
 
     "Error_NoPluginImported": "No plugin has been imported due to following error:",
     "Error_AccessDeniedPluginInstall": "Permission was denied while reading or installing the plugin.",
@@ -1485,7 +1485,7 @@
     "UpdateHeader4": "ความเร็ว:",
     "UpdateHeader5PlaceHolder": "กำลังดาวน์โหลดอัปเดต [- / -]:",
 
-    "UpdateForcedHeader": "The launcher will be forcibly updated due to urgent fixes required to maintain functionality.",
+    "UpdateForcedHeader": "ตัวเรียกใช้งานจะถูกบังคับให้อัปเดตเนื่องจากการเปลี่ยนแปลงเร่งด่วนเพื่อให้แน่ใจว่าตัวเรียกใช้งานทำงานได้อย่างถูกต้อง",
 
     "UpdateStatus1": "กำลังตรวจสอบการอัปเดต:",
     "UpdateMessage1": "กำลังเชื่อมต่อกับฐานข้อมูลการอัปเดต...",
