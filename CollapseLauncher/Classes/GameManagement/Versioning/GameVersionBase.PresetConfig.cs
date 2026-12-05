@@ -1,4 +1,5 @@
 using CollapseLauncher.Helper.Metadata;
+
 // ReSharper disable IdentifierTypo
 // ReSharper disable InconsistentNaming
 // ReSharper disable StringLiteralTypo

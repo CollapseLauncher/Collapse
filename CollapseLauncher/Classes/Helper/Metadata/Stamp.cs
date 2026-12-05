@@ -28,6 +28,9 @@ namespace CollapseLauncher.Helper.Metadata
         [JsonIgnore]
         public DateTime LastModifiedTimeUtc { get; private set; }
 
+        [JsonConverter(typeof(Utf8SpanParsableJsonConverter<GameVersion>))]
+        public GameVersion MinimumVersionRequired { get; init; }
+
         public override string ToString() => string.Join(" - ", GameName, GameRegion);
 
         public override int GetHashCode() =>

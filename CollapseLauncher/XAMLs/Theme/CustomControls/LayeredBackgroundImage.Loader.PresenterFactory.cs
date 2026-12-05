@@ -1,8 +1,10 @@
 ﻿using CollapseLauncher.Extension;
 using CollapseLauncher.GameManagement.ImageBackground;
+using CollapseLauncher.Pages;
 using CollapseLauncher.XAMLs.Theme.CustomControls.VideoPresenter;
 using FFmpegInteropX;
 using Microsoft.UI;
+using Microsoft.UI.Composition;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Data;
@@ -81,6 +83,7 @@ public partial class LayeredBackgroundImage
         object?             source,
         SourceContext       sourceContext,
         RoutedEventHandler? onLoadedEventHandler,
+        RoutedEventHandler? onFailedEventHandler,
         CancellationToken   token)
     {
         if (token.IsCancellationRequested)
@@ -88,7 +91,7 @@ public partial class LayeredBackgroundImage
 
         if (!LayeredBackgroundImageExtensions
                .TryGetBindingPropertyNames(parent,
-                                           out _,
+                                           out string? stretchNameOf,
                                            out string? hAlignNameOf,
                                            out string? vAlignNameOf))
         {
@@ -108,6 +111,7 @@ public partial class LayeredBackgroundImage
                                                                        IsVideoAutoplay,
                                                                        !IsAudioEnabled,
                                                                        OnMediaOpened,
+                                                                       OnMediaFailed,
                                                                        token: token);
 
         if (mediaPlayer is null)
@@ -123,12 +127,21 @@ public partial class LayeredBackgroundImage
         sourceContext.PlayerPresenter = presenter;
         sourceContext.MediaSource     = ffmpegMediaSource;
 
-        /*
+        presenter.BindProperty(this,
+                               nameof(PixelFormat),
+                               MediaFoundationPresenter.PixelFormatProperty,
+                               BindingMode.OneWay);
+
+        presenter.BindProperty(this,
+                               nameof(UseSwapChain),
+                               MediaFoundationPresenter.UseSwapChainProperty,
+                               BindingMode.OneWay);
+
         presenter.BindProperty(this,
                                stretchNameOf,
                                MediaFoundationPresenter.StretchProperty,
-                               BindingMode.OneWay);
-        */
+                               BindingMode.OneWay,
+                               StaticConverter<StructToStructConverter<Stretch, CompositionStretch>>.Shared);
 
         presenter.BindProperty(this,
                                hAlignNameOf,
@@ -144,5 +157,6 @@ public partial class LayeredBackgroundImage
         return presenter;
 
         void OnMediaOpened() => presenter?.DispatcherQueue.TryEnqueue(() => onLoadedEventHandler?.Invoke(presenter, null));
+        void OnMediaFailed() => presenter?.DispatcherQueue.TryEnqueue(() => onFailedEventHandler?.Invoke(presenter, null));
     }
 }

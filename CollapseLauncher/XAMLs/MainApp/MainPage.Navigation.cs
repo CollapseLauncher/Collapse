@@ -6,7 +6,7 @@ using CollapseLauncher.Interfaces;
 using CollapseLauncher.Pages;
 using CollapseLauncher.Plugins;
 using CommunityToolkit.WinUI;
-using Hi3Helper;
+using Hi3Helper.Log;
 using Microsoft.UI;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Input;
@@ -23,7 +23,6 @@ using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using static CollapseLauncher.InnerLauncherConfig;
 using static CollapseLauncher.Statics.GamePropertyVault;
-using static Hi3Helper.Logger;
 using UIElementExtensions = CollapseLauncher.Extension.UIElementExtensions;
 
 // ReSharper disable CheckNamespace
@@ -397,26 +396,30 @@ public partial class MainPage : Page
                 
                 if (isForceLoad)
                 {
-                    LauncherFrame.BackStack.Clear();
-                    LauncherFrame.CacheSize = 0;
+                    LauncherFrame.ResetFrameHistory(true);
                 }
                 break;
             }
             case "filescleanup":
-                LoadingMessageHelper.ShowLoadingFrame();
-                // Initialize and get game state, then get the latest package info
-                LoadingMessageHelper.SetMessage(Locale.Current.Lang?._FileCleanupPage?.LoadingTitle,
-                                                Locale.Current.Lang?._FileCleanupPage?.LoadingSubtitle2);
-
                 try
                 {
-                    if (CurrentGameProperty?.GameInstall != null)
-                        await CurrentGameProperty.GameInstall.CleanUpGameFiles();
+                    if (!IsLoadRegionComplete ||
+                        CurrentGameProperty is not { GameVersion: { } gameVersion, GameInstall: { } gameInstall })
+                    {
+                        return false;
+                    }
+
+                    if (!gameVersion.IsGameInstalled())
+                    {
+                        LauncherFrame.Navigate(typeof(NotInstalledPage), null, transitionInfo ?? new DrillInNavigationTransitionInfo());
+                        break;
+                    }
+
+                    await RunInteractiveFileCleanupAsync(gameInstall);
                 }
                 catch (Exception ex)
                 {
-                    LoadingMessageHelper.HideLoadingFrame();
-                    LogWriteLine($"[NavigateInnerSwitch(filescleanup] Error while calling the CleanUpGameFiles method!\r\n{ex}", LogType.Error, true);
+                    Logger.WriteLine($"[TryNavigateFrom(filescleanup)] Error while opening file cleanup!\r\n{ex}", LogType.Error, true);
 
                     ErrorSender.SendException(ex);
                 }
@@ -428,6 +431,21 @@ public partial class MainPage : Page
 
         NavigationViewControl.SelectedItem = navigationItem;
         return true;
+    }
+
+    internal static async ValueTask RunInteractiveFileCleanupAsync(IGameInstallManager gameInstall)
+    {
+        try
+        {
+            LoadingMessageHelper.ShowLoadingFrame();
+            LoadingMessageHelper.SetMessage(Locale.Current.Lang?._FileCleanupPage?.LoadingTitle,
+                                            Locale.Current.Lang?._FileCleanupPage?.LoadingSubtitle2);
+            await gameInstall.CleanUpGameFiles();
+        }
+        finally
+        {
+            LoadingMessageHelper.HideLoadingFrame();
+        }
     }
 
     private void ToggleNotificationPanelBtnClick(object? sender, RoutedEventArgs? e)

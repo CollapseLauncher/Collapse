@@ -1,13 +1,10 @@
 using CollapseLauncher.Helper.LauncherApiLoader;
 using CollapseLauncher.Helper.LauncherApiLoader.HoYoPlay;
-using CollapseLauncher.Interfaces.Class;
 using Hi3Helper.Data;
 using Hi3Helper.Plugin.Core.Management;
-using Hi3Helper.Shared.ClassStruct;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using System.Linq;
 // ReSharper disable ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
 // ReSharper disable IdentifierTypo
 // ReSharper disable InconsistentNaming
@@ -181,9 +178,17 @@ namespace CollapseLauncher.GameManagement.Versioning
 
                 GameVersion? versionFromSophon  = GameDataSophonBranchPreload?.Tag;
                 GameVersion? versionFromPackage = GameDataPackagePreload?.CurrentVersion?.Version;
+                GameVersion? currentVersion     = GameVersionAPI;
 
                 GameVersion? versionDecided = TryGetVersionFromSophonOrPackage(versionFromSophon, versionFromPackage);
-                field ??= versionDecided == GameVersionAPI ? null : versionDecided;
+
+                // Preload version must be higher than the current one.
+                if (currentVersion.HasValue && versionDecided <= currentVersion)
+                {
+                    versionDecided = null;
+                }
+
+                field ??= versionDecided;
                 return field;
             }
         }
@@ -336,104 +341,6 @@ namespace CollapseLauncher.GameManagement.Versioning
 
         #region Game Info Methods
         public virtual DeltaPatchProperty? GetDeltaPatchInfo() => GameDeltaPatchProp;
-
-        public virtual GamePackageResult GetGameLatestZip(GameInstallStateEnum gameState)
-        {
-            // Initialize the return list
-            List<HypPackageData> returnMain  = [];
-            List<HypPackageData> returnAudio = [];
-
-            // If the current latest region package is null, then throw
-            if (GameDataPackageMain?.CurrentVersion is not {} currentLatestRegionPackage)
-            {
-                throw new NullReferenceException("LauncherApi.data.game.latest returns a null!");
-            }
-
-            // If the GameVersion is not installed, then return the full latest package one
-            if (gameState is GameInstallStateEnum.NotInstalled or GameInstallStateEnum.GameBroken)
-            {
-                // Add the latest prop to the return list
-                returnMain.AddRange(currentLatestRegionPackage.GamePackages);
-                returnAudio.AddRange(currentLatestRegionPackage.AudioPackages);
-
-                return new GamePackageResult(returnMain,
-                                             returnAudio,
-                                             currentLatestRegionPackage.ResourceListUrl,
-                                             currentLatestRegionPackage.Version);
-            }
-
-            string?     uncompressedUrl;
-            GameVersion version;
-
-            // Otherwise on update, use diff package one.
-            // Try to get the patch file by the first or default (null)
-            if (GameDataPackageMain?.Patches is {} currentLatestRegionPatch &&
-                currentLatestRegionPatch.FirstOrDefault(x => x.Version == GameVersionInstalled) is { } selectedVersionPatch)
-            {
-                returnMain.AddRange(selectedVersionPatch.GamePackages);
-                returnAudio.AddRange(selectedVersionPatch.AudioPackages);
-                uncompressedUrl = selectedVersionPatch.ResourceListUrl;
-                version         = selectedVersionPatch.Version;
-
-                return new GamePackageResult(returnMain,
-                                             returnAudio,
-                                             uncompressedUrl,
-                                             version);
-            }
-
-            // If empty, otherwise add the latest one.
-            returnMain.AddRange(currentLatestRegionPackage.GamePackages);
-            returnAudio.AddRange(currentLatestRegionPackage.AudioPackages);
-            uncompressedUrl = currentLatestRegionPackage.ResourceListUrl;
-            version         = currentLatestRegionPackage.Version;
-
-            return new GamePackageResult(returnMain,
-                                         returnAudio,
-                                         uncompressedUrl,
-                                         version);
-        }
-
-        public virtual GamePackageResult GetGamePreloadZip()
-        {
-            // Initialize the return list
-            List<HypPackageData> returnMain  = [];
-            List<HypPackageData> returnAudio = [];
-            string?              uncompressedUrl;
-            GameVersion          version;
-
-            // Try to add patches if available
-            if (GameDataPackagePreload?.Patches is {} preloadRegionPatch &&
-                preloadRegionPatch.FirstOrDefault(x => x.Version == GameVersionInstalled) is {} preloadSelectedPatchVersion)
-            {
-                returnMain.AddRange(preloadSelectedPatchVersion.GamePackages);
-                returnAudio.AddRange(preloadSelectedPatchVersion.AudioPackages);
-                uncompressedUrl = preloadSelectedPatchVersion.ResourceListUrl;
-                version         = preloadSelectedPatchVersion.Version;
-
-                return new GamePackageResult(returnMain,
-                                             returnAudio,
-                                             uncompressedUrl,
-                                             version);
-            }
-
-            if (GameDataPackagePreload?.CurrentVersion is not {} preloadRegionPackage)
-            {
-                return new GamePackageResult(returnMain,
-                                             returnAudio);
-            }
-
-            // Otherwise, grab from latest one if available and not empty
-            returnMain.AddRange(preloadRegionPackage.GamePackages);
-            returnAudio.AddRange(preloadRegionPackage.AudioPackages);
-            uncompressedUrl = preloadRegionPackage.ResourceListUrl;
-            version         = preloadRegionPackage.Version;
-
-            // Return the list
-            return new GamePackageResult(returnMain,
-                                         returnAudio,
-                                         uncompressedUrl,
-                                         version);
-        }
 
         public virtual List<HypPluginPackageInfo> GetGamePluginZip()
         {

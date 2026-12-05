@@ -45,4 +45,23 @@ public sealed class HypGameInfoBranchData
 
     [JsonPropertyName("diff_tags")]
     public List<string>? DiffTags { get; init; }
+
+    [JsonPropertyName("categories")]
+    public List<HypGameScenarioData>? ScenarioCategories { get; init; }
+}
+
+public sealed class HypGameScenarioData
+{
+    [JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
+    [JsonPropertyName("category_id")]
+    public int CategoryId { get; set; }
+
+    [JsonPropertyName("type")]
+    public string? CategoryType { get; set; }
+
+    [JsonPropertyName("matching_field")]
+    public string? MatchingField { get; set; }
+
+    [JsonPropertyName("scenarios")]
+    public HashSet<string>? Scenarios { get; set; }
 }

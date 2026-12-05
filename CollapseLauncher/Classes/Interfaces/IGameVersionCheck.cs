@@ -1,7 +1,6 @@
 ﻿using CollapseLauncher.Helper.LauncherApiLoader;
 using CollapseLauncher.Helper.LauncherApiLoader.HoYoPlay;
 using CollapseLauncher.Helper.Metadata;
-using CollapseLauncher.Interfaces.Class;
 using Hi3Helper.Data;
 using Hi3Helper.Plugin.Core.Management;
 using Hi3Helper.Shared.ClassStruct;
@@ -64,6 +63,11 @@ namespace CollapseLauncher.Interfaces
         /// Returns the app data path of the game
         /// </summary>
         string GameDirAppDataPath { get; }
+
+        /// <summary>
+        /// Returns the screenshot path of the game
+        /// </summary>
+        string? GameDirScreenshotPath { get; }
 
         /// <summary>
         /// Returns or sets the game preset
@@ -186,18 +190,6 @@ namespace CollapseLauncher.Interfaces
         /// This method is only available for Honkai.
         /// </summary>
         DeltaPatchProperty? GetDeltaPatchInfo();
-
-        /// <summary>
-        /// Returns the <c>List</c> of the Resource Version for the Latest Zip based on the game state
-        /// </summary>
-        /// <param name="gameState">The state of the game</param>
-        GamePackageResult GetGameLatestZip(GameInstallStateEnum gameState);
-
-        /// <summary>
-        /// Returns the <c>List</c> of the Resource Version for the Pre-load Zip.
-        /// If the Pre-load doesn't exist, then it will return a null.
-        /// </summary>
-        GamePackageResult GetGamePreloadZip();
 
         /// <summary>
         /// Returns the <c>List</c> of the Resource Version for the Plugins

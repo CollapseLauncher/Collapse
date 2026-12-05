@@ -10,11 +10,12 @@
 using CollapseLauncher.Dialogs;
 using CollapseLauncher.Extension;
 using CollapseLauncher.Helper;
+using CollapseLauncher.Helper.LauncherApiLoader.HoYoPlay;
 using CollapseLauncher.Helper.Metadata;
-using CollapseLauncher.Helper.StreamUtility;
+using CollapseLauncher.InstallManager.Honkai;
 using CollapseLauncher.XAMLs.Theme.ContentDialog;
-using Hi3Helper;
 using Hi3Helper.Data;
+using Hi3Helper.Log;
 using Hi3Helper.Plugin.Core.Management;
 using Hi3Helper.Shared.Region;
 using Hi3Helper.Sophon;
@@ -23,13 +24,12 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.IO.Hashing;
 using System.Linq;
 using System.Net.Http;
-using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 #pragma warning disable IDE0130
@@ -94,24 +94,27 @@ namespace CollapseLauncher.InstallManager.Base
             // If the patch metadata is not found, then return false and back to old compare method
             if (!patchManifest.IsFound)
             {
-                Logger.LogWriteLine($"[InstallManagerBase::AlterStartPatchUpdateSophon] Cannot find alternative patch method for version: {requestedVersionFrom} -> {requestedVersionTo}",
+                Logger.WriteLine($"[InstallManagerBase::AlterStartPatchUpdateSophon] Cannot find alternative patch method for version: {requestedVersionFrom} -> {requestedVersionTo}",
                                     LogType.Error,
                                     true);
                 return false;
             }
 
             // Get matching fields from main game and the VO
-            List<string> matchingFields = [GameVersionManager.GamePreset.LauncherResourceChunksURL.MainBranchMatchingField];
-            matchingFields.AddRange(await GetAlterSophonPatchVOMatchingFields(Token.Token));
+            List<string> matchingFields =
+            [
+                GameVersionManager.GamePreset.LauncherResourceChunksURL.MainBranchMatchingField,
+                .. await GetAlterSophonPatchVOMatchingFields(Token.Token)
+            ];
 
             // Exclude matching fields from metadata filter
-            string[] excludeMatchingFields =
-                GameVersionManager.GamePreset.LauncherResourceChunksURL.ExcludeMatchingFieldPatch;
-            matchingFields = matchingFields.WhereMatchPattern(x => x, true, excludeMatchingFields)
-                                           .ToList();
+            List<string> excludeMatchingFields = [.. GameVersionManager.GamePreset.LauncherResourceChunksURL.ExcludeMatchingFieldPatch];
+            await AddExcludeMatchingFieldsIfScenarioExist(excludeMatchingFields, isPreloadMode);
+            matchingFields = [.. matchingFields.WhereMatchPattern(x => x, true, excludeMatchingFields)];
 
             // Perform check on additional data package (in this case: Zenless Zone Zero has some cutscene files registered)
             await ConfirmAdditionalPatchDataPackageFiles(patchManifest, matchingFields, Token.Token);
+            await RemoveExcludedMatchingFields(matchingFields, excludeMatchingFields);
 
             // Create a sophon download speed limiter instance
             SophonDownloadSpeedLimiter downloadSpeedLimiter =
@@ -127,8 +130,15 @@ namespace CollapseLauncher.InstallManager.Base
                                                 downloadSpeedLimiter,
                                                 Token.Token);
 
-            // Filter asset list
+            // Filter asset list from exclusion asset list.
             await FilterAssetList(patchAssets.AssetList, x => x.TargetFilePath, Token.Token);
+
+            // Compare with previous version and filter only the asset which have different hash or presently new.
+            await FilterOnlyNewerSophonPatchAssets(httpClient,
+                                                   patchAssets.AssetList,
+                                                   branchResources.MainUrl!,
+                                                   requestedVersionFrom.Value.VersionString,
+                                                   Token.Token);
 
             // Start the patch pipeline
             await StartAlterSophonPatch(httpClient,
@@ -141,6 +151,114 @@ namespace CollapseLauncher.InstallManager.Base
                                         Token.Token);
 
             return true;
+        }
+
+        protected virtual async Task FilterOnlyNewerSophonPatchAssets(
+            HttpClient             client,
+            List<SophonPatchAsset> patchList,
+            string                 sophonEndpoint,
+            string                 previousVersion,
+            CancellationToken      token)
+        {
+            sophonEndpoint += $"&tag={previousVersion}";
+            SophonChunkManifestInfoPair pairs = await SophonManifest
+               .CreateSophonChunkManifestInfoPair(client,
+                                                  sophonEndpoint,
+                                                  token: token,
+                                                  matchingField: null);
+
+            if (!pairs.IsFound || pairs.OtherSophonBuildData == null)
+                return;
+
+            HashSet<string> assetHashSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (SophonManifestBuildIdentity branch in pairs.OtherSophonBuildData.ManifestIdentityList)
+            {
+                if (string.IsNullOrEmpty(branch.MatchingField))
+                {
+                    continue;
+                }
+
+                SophonChunkManifestInfoPair childPair = pairs.GetOtherManifestInfoPair(branch.MatchingField);
+                await foreach (SophonAsset asset in SophonManifest.EnumerateAsync(client, childPair, token: token))
+                {
+                    assetHashSet.Add(asset.AssetName + asset.AssetHash);
+                }
+            }
+
+            List<SophonPatchAsset> filteredPatchList = [];
+            foreach (SophonPatchAsset patchAsset in patchList.Where(x => x.PatchMethod is SophonPatchMethod.Patch or SophonPatchMethod.CopyOver))
+            {
+                string lookupKey = patchAsset.TargetFilePath + patchAsset.TargetFileHash;
+                if (assetHashSet.Contains(lookupKey))
+                {
+                    continue;
+                }
+
+                filteredPatchList.Add(patchAsset);
+            }
+            filteredPatchList.AddRange(patchList.Where(x => x.PatchMethod is SophonPatchMethod.DownloadOver));
+            filteredPatchList.AddRange(patchList.Where(x => x.PatchMethod is SophonPatchMethod.Remove));
+
+            patchList.Clear();
+            patchList.AddRange(filteredPatchList);
+        }
+
+        protected virtual Task RemoveExcludedMatchingFields(List<string> matchingFields,
+                                                            List<string> excludeMatchingFields)
+        {
+            HashSet<string> hashSetExclude         = [.. excludeMatchingFields];
+            List<string>    filteredMatchingFields = [.. matchingFields.Where(x => !hashSetExclude.Contains(x))];
+            matchingFields.Clear();
+            matchingFields.AddRange(filteredMatchingFields);
+
+            return Task.CompletedTask;
+        }
+
+        protected virtual Task AddExcludeMatchingFieldsIfScenarioExist(List<string> excludeMatchingFields, bool isPreload)
+        {
+            string gameBiz = GameVersionManager.GameBiz;
+            string gameId  = GameVersionManager.GameId;
+
+            if (GameVersionManager.LauncherApi is not HypApiLoader apiLoader ||
+                apiLoader.LauncherGameConfig?.Data is not { } hypLauncherGameConfigApi ||
+                !hypLauncherGameConfigApi.TryFindByBizOrId(gameBiz, gameId, out HypLauncherGameConfigEntry? entry) ||
+                string.IsNullOrEmpty(entry.LocalScenarioConfigPath))
+                return Task.CompletedTask;
+
+            if (apiLoader.LauncherGameSophonBranches?.Data is not { } branchApi ||
+                !branchApi.TryFindByBizOrId(gameBiz, gameId, out HypLauncherSophonBranchesKind? branchKind))
+                return Task.CompletedTask;
+
+            HypGameInfoBranchData? selectedBranch = isPreload ? branchKind.GamePreloadField : branchKind.GameMainField;
+            if (selectedBranch == null || selectedBranch.ScenarioCategories?.Count == 0)
+                return Task.CompletedTask;
+
+            HoYoGenericInstall.PackageLocalScenarioModel? scenarioModel = null;
+            string scenarioFileConfigPath = Path.Combine(GamePath, entry.LocalScenarioConfigPath);
+            if (File.Exists(scenarioFileConfigPath))
+            {
+                try
+                {
+                    scenarioModel = scenarioFileConfigPath.DeserializeFromFile(HoYoGenericInstall.ConfigModelJsonContext.Default.PackageLocalScenarioModel);
+                }
+                catch
+                {
+                    // ignored
+                }
+            }
+
+            scenarioModel ??= new HoYoGenericInstall.PackageLocalScenarioModel();
+            string categoryStringLookup = scenarioModel.PackageType switch
+            {
+                HoYoGenericInstall.PackageLocalScenarioType.FULL => "CATEGORY_SCENARIO_FULL",
+                _ => "CATEGORY_SCENARIO_BASE"
+            };
+
+            foreach (HypGameScenarioData scenarioEntry in (selectedBranch.ScenarioCategories ?? []).Where(x => !(x.Scenarios?.Contains(categoryStringLookup) ?? false)))
+            {
+                excludeMatchingFields.Add(scenarioEntry.MatchingField ?? "");
+            }
+            return Task.CompletedTask;
         }
 
         public virtual Task FilterAssetList<T>(
@@ -360,13 +478,13 @@ namespace CollapseLauncher.InstallManager.Base
                                                        matchingField: matchingField,
                                                        token: token);
 
-                Logger.LogWriteLine($"Getting diff for matching field: {matchingField}", LogType.Debug, true);
+                Logger.WriteLine($"Getting diff for matching field: {matchingField}", LogType.Debug, true);
 
                 // Get the manifest pair based on the matching field
                 if (!rootPatchManifest
                        .TryGetOtherPatchInfoPair(matchingField, updateVersionfrom, out var patchManifest))
                 {
-                    Logger.LogWriteLine($"[InstallManagerBase::GetAlterSophonPatchAssets] Cannot find past-version patch manifest for matching field: {matchingField}, Skipping!",
+                    Logger.WriteLine($"[InstallManagerBase::GetAlterSophonPatchAssets] Cannot find past-version patch manifest for matching field: {matchingField}, Skipping!",
                                         LogType.Warning,
                                         true);
                     isAlowRemoveOldFile = false;
@@ -380,7 +498,7 @@ namespace CollapseLauncher.InstallManager.Base
                 // If the patch metadata is not found, continue to other manifest pair
                 if (!patchManifest.IsFound)
                 {
-                    Logger.LogWriteLine($"[InstallManagerBase::GetAlterSophonPatchAssets] Cannot find patch manifest for matching field: {matchingField}",
+                    Logger.WriteLine($"[InstallManagerBase::GetAlterSophonPatchAssets] Cannot find patch manifest for matching field: {matchingField}",
                                         LogType.Error,
                                         true);
                     continue;
@@ -461,24 +579,22 @@ namespace CollapseLauncher.InstallManager.Base
 
         protected virtual async Task StartAlterSophonPatch(HttpClient                        httpClient,
                                                            bool                              isPreloadMode,
-                                                           List<SophonPatchAsset>            patchAssets,
+                                                           List<SophonPatchAsset>            assetList,
                                                            List<SophonChunkManifestInfoPair> patchManifestInfoPairs,
                                                            bool                              isAllowRemoveOldFile,
                                                            SophonDownloadSpeedLimiter        downloadLimiter,
                                                            int                               threadNum,
                                                            CancellationToken                 token)
         {
-            Dictionary<string, int> downloadedPatchHashSet = new();
-            Lock dictionaryLock = new();
-
-            List<Tuple<SophonPatchAsset, Dictionary<string, int>>> pipelineDownloadEnumerable = patchAssets
-               .EnsureOnlyGetDedupPatchAssets()
-               .Select(x => new Tuple<SophonPatchAsset, Dictionary<string, int>>(x, downloadedPatchHashSet))
-               .ToList();
-
-            List<Tuple<SophonPatchAsset, Dictionary<string, int>>> pipelinePatchEnumerable = patchAssets
-               .Select(x => new Tuple<SophonPatchAsset, Dictionary<string, int>>(x, downloadedPatchHashSet))
-               .ToList();
+            List<SophonPatchAsset> patchableAssets =
+            [
+                .. assetList.Where(x => x.PatchMethod is not SophonPatchMethod.Remove)
+            ];
+            List<SophonPatchAsset> dedupedDownloadAssets =
+            [
+                .. patchableAssets.Where(x => x.PatchMethod is SophonPatchMethod.CopyOver or SophonPatchMethod.Patch)
+                                  .EnsureOnlyGetDedupPatchAssets()
+            ];
 
             ParallelOptions parallelOptions = new()
             {
@@ -494,16 +610,13 @@ namespace CollapseLauncher.InstallManager.Base
             string patchOutputDir = Path.Combine(GamePath, "ldiff");
 
             // Get download sizes
-            long downloadSizeTotalAssetRemote = patchAssets.Where(x => x.PatchMethod != SophonPatchMethod.Remove).Sum(x => x.TargetFileSize);
-            long downloadSizePatchOnlyRemote = patchAssets.Where(x => x.PatchMethod is SophonPatchMethod.CopyOver or SophonPatchMethod.Patch).Sum(x => x.PatchChunkLength);
-
-            // Get download counts
-            int downloadCountTotalAssetRemote = patchAssets.Count;
+            long downloadSizeTotalAssetRemote = patchableAssets.Sum(x => x.TargetFileSize);
+            long downloadSizePatchOnlyRemote  = dedupedDownloadAssets.Sum(x => x.PatchSize);
 
             // Ensure disk space sufficiency
             await EnsureDiskSpaceSufficiencyAsync(downloadSizePatchOnlyRemote,
                                                   GamePath,
-                                                  patchAssets.EnsureOnlyGetDedupPatchAssets().ToList(),
+                                                  dedupedDownloadAssets,
                                                   (asset, _) =>
                                                   {
                                                       if (asset.PatchMethod is not (SophonPatchMethod.Patch or SophonPatchMethod.CopyOver))
@@ -526,9 +639,11 @@ namespace CollapseLauncher.InstallManager.Base
                                                   },
                                                   token);
 
+            ConcurrentDictionary<string, bool> downloadedPatch = [];
+
             // Assign local download progress
             ProgressAllCountCurrent          = 0;
-            ProgressAllCountTotal            = pipelineDownloadEnumerable.Count;
+            ProgressAllCountTotal            = dedupedDownloadAssets.Count;
             ProgressPerFileSizeCurrent       = 0;
             ProgressPerFileSizeTotal         = downloadSizePatchOnlyRemote;
             ProgressAllSizeCurrent           = 0;
@@ -536,7 +651,7 @@ namespace CollapseLauncher.InstallManager.Base
             Status.IsIncludePerFileIndicator = false;
 
             // Run parallel pipeline for download
-            await Parallel.ForEachAsync(pipelineDownloadEnumerable, parallelOptions, ImplDownload);
+            await Parallel.ForEachAsync(dedupedDownloadAssets, parallelOptions, ImplDownload);
 
             // Forcely update status
             UpdateCurrentDownloadStatus();
@@ -551,7 +666,7 @@ namespace CollapseLauncher.InstallManager.Base
 
             // If it's not a preload mode (patch mode), then execute the patch pipeline as well
             ProgressAllCountCurrent          = 0;
-            ProgressAllCountTotal            = downloadCountTotalAssetRemote;
+            ProgressAllCountTotal            = patchableAssets.Count;
             ProgressPerFileSizeCurrent       = 0;
             ProgressPerFileSizeTotal         = downloadSizePatchOnlyRemote;
             ProgressAllSizeCurrent           = 0;
@@ -559,7 +674,7 @@ namespace CollapseLauncher.InstallManager.Base
             Status.IsIncludePerFileIndicator = true;
 
             // Run parallel pipeline for patch
-            await Parallel.ForEachAsync(pipelinePatchEnumerable, parallelOptions, ImplPatchUpdate);
+            await Parallel.ForEachAsync(patchableAssets, parallelOptions, ImplPatchUpdate);
 
             // Forcely update status
             UpdateCurrentDownloadStatus();
@@ -568,52 +683,17 @@ namespace CollapseLauncher.InstallManager.Base
 
             if (_canDeleteZip)
             {
-                patchAssets.RemovePatches(patchOutputDir);
+                dedupedDownloadAssets.RemovePatches(patchOutputDir);
+                assetList.RemoveOldFiles(GamePath);
             }
 
             return;
 
-            async ValueTask ImplDownload(Tuple<SophonPatchAsset, Dictionary<string, int>> ctx, CancellationToken innerToken)
+            async ValueTask ImplDownload(SophonPatchAsset patchAsset, CancellationToken innerToken)
             {
-                SophonPatchAsset        patchAsset     = ctx.Item1;
-                Dictionary<string, int> downloadedDict = ctx.Item2;
-
                 try
                 {
                     UpdateCurrentDownloadStatus();
-                    // Check if target file has already been patched so the launcher won't redownload everything.
-                    if (!isPreloadMode && patchAsset.PatchMethod != SophonPatchMethod.Remove)
-                    {
-                        FileInfo fileInfo = new FileInfo(Path.Combine(GamePath, patchAsset.TargetFilePath))
-                                           .EnsureNoReadOnly()
-                                           .StripAlternateDataStream();
-
-                        if (fileInfo.Exists &&
-                            fileInfo.Length == patchAsset.TargetFileSize)
-                        {
-                            byte[] remoteHashBytes = HexTool.HexToBytesUnsafe(patchAsset.TargetFileHash);
-                            byte[] localHashBytes = remoteHashBytes.Length > 8
-                                ? await GetCryptoHashAsync<MD5>(fileInfo, null, false, false, innerToken)
-                                : await GetHashAsync<XxHash64>(fileInfo, false, false, innerToken);
-
-                            // Try to reverse hash bytes in case the returned bytes are going to be Big-endian.
-                            if (!localHashBytes.SequenceEqual(remoteHashBytes))
-                            {
-                                Array.Reverse(localHashBytes);
-                            }
-
-                            // Now compare. If the hash is already equal (means the target file is already downloaded),
-                            // then skip from downloading the patch.
-                            if (localHashBytes.SequenceEqual(remoteHashBytes))
-                            {
-                                long patchSize = patchAsset.PatchSize;
-                                UpdateSophonFileTotalProgress(patchSize);
-                                UpdateSophonFileDownloadProgress(patchSize, patchSize);
-                                return;
-                            }
-                        }
-                    }
-
                     await patchAsset.DownloadPatchAsync(httpClient,
                                                         GamePath,
                                                         patchOutputDir,
@@ -628,33 +708,16 @@ namespace CollapseLauncher.InstallManager.Base
                 }
                 finally
                 {
-                    using (dictionaryLock.EnterScope())
-                    {
-                        _ = downloadedDict.TryAdd(patchAsset.PatchNameSource, 0);
-                        downloadedDict[patchAsset.PatchNameSource]++;
-                    }
-
-                    Logger.LogWriteLine($"Downloaded patch file for: {patchAsset.TargetFilePath}",
-                                        LogType.Debug,
-                                        true);
+                    Logger.WriteLine($"Patch pack file has been downloaded: {patchAsset.PatchNameSource}",
+                                     LogType.Debug,
+                                     true);
                     Interlocked.Increment(ref ProgressAllCountCurrent);
+                    downloadedPatch.TryAdd(patchAsset.PatchNameSource, true);
                 }
             }
 
-            async ValueTask ImplPatchUpdate(Tuple<SophonPatchAsset, Dictionary<string, int>> ctx, CancellationToken innerToken)
+            async ValueTask ImplPatchUpdate(SophonPatchAsset patchAsset, CancellationToken innerToken)
             {
-                SophonPatchAsset patchAsset = ctx.Item1;
-                Dictionary<string, int> downloadedDict = ctx.Item2;
-
-                using (dictionaryLock.EnterScope())
-                {
-                    if (!string.IsNullOrEmpty(patchAsset.PatchNameSource) &&
-                        downloadedDict.Remove(patchAsset.PatchNameSource))
-                    {
-                        Interlocked.Add(ref ProgressPerFileSizeCurrent, patchAsset.PatchSize);
-                    }
-                }
-
                 UpdateCurrentPatchStatus();
                 await patchAsset.ApplyPatchUpdateAsync(httpClient,
                                                        GamePath,
@@ -671,14 +734,19 @@ namespace CollapseLauncher.InstallManager.Base
                 (string status, string fileToLog) =
                     patchAsset.PatchMethod switch
                     {
-                        SophonPatchMethod.Remove => ("removed", patchAsset.OriginalFilePath),
-                        SophonPatchMethod.CopyOver => ("created", patchAsset.TargetFilePath),
+                        SophonPatchMethod.Remove       => ("removed", patchAsset.OriginalFilePath),
+                        SophonPatchMethod.CopyOver     => ("created", patchAsset.TargetFilePath),
                         SophonPatchMethod.DownloadOver => ("downloaded", patchAsset.TargetFilePath),
-                        _ => ("patched", patchAsset.TargetFilePath)
+                        _                              => ("patched", patchAsset.TargetFilePath)
                     };
-                Logger.LogWriteLine($"File has been {status} [{patchAsset.PatchMethod}]: {fileToLog}",
+                Logger.WriteLine($"File has been {status} [{patchAsset.PatchMethod}]: {fileToLog}",
                                     LogType.Debug,
                                     true);
+
+                if (patchAsset.PatchMethod is SophonPatchMethod.CopyOver or SophonPatchMethod.Patch &&
+                    downloadedPatch.TryRemove(patchAsset.PatchNameSource, out _))
+                    Interlocked.Add(ref ProgressPerFileSizeCurrent, patchAsset.PatchSize);
+                
                 Interlocked.Increment(ref ProgressAllCountCurrent);
             }
 

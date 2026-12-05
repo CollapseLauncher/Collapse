@@ -3,14 +3,17 @@ using CollapseLauncher.Helper;
 using CollapseLauncher.Helper.Background;
 using CollapseLauncher.Pages;
 using CollapseLauncher.XAMLs.Theme.CustomControls;
-using Hi3Helper;
+using Hi3Helper.Log;
 using Hi3Helper.SentryHelper;
 using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Data;
 using System;
 using System.Diagnostics;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Windows.Graphics.DirectX;
 using Windows.UI;
 // ReSharper disable IdentifierTypo
 // ReSharper disable CheckNamespace
@@ -151,16 +154,16 @@ public partial class ImageBackgroundManager
                         if (!string.IsNullOrEmpty(backgroundToUse))
                             LoadMediaAccentColor(new Uri(backgroundToUse));
                     }
-                    catch (Exception e)
+                    catch (Exception ex)
                     {
-                        Console.WriteLine(e);
+                        Logger.WriteLine($"{ex}", LogType.Error, true);
                     }
                 }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 _ = SentryHelper.ExceptionHandlerAsync(ex);
-                Logger.LogWriteLine($"[ImageBackgroundManager::LoadImage] {ex}",
+                Logger.WriteLine($"[ImageBackgroundManager::LoadImage] {ex}",
                                     LogType.Error,
                                     true);
             }
@@ -171,7 +174,7 @@ public partial class ImageBackgroundManager
             finally
             {
                 stopwatch?.Stop();
-                Logger.LogWriteLine($"Background image loading took: {stopwatch?.Elapsed.TotalSeconds} second(s)");
+                Logger.WriteLine($"Background image loading took: {stopwatch?.Elapsed.TotalSeconds} second(s)");
 
                 DispatcherQueueExtensions.CurrentDispatcherQueue.TryEnqueue(() => IsBackgroundLoading = false);
             }
@@ -193,7 +196,16 @@ public partial class ImageBackgroundManager
 
     private LayeredBackgroundImage CreateOrGetLayerElement()
     {
-        if (CurrentBackgroundElement == null)
+        if (CurrentBackgroundElement != null)
+        {
+            return CurrentBackgroundElement;
+        }
+
+        if (TryFindExistingFromPresenterGrid(PresenterGrid) is { } existingLayer)
+        {
+            CurrentBackgroundElement = existingLayer;
+        }
+        else
         {
             CurrentBackgroundElement = new LayeredBackgroundImage
             {
@@ -201,62 +213,83 @@ public partial class ImageBackgroundManager
                 BackgroundElevationPixels = 64d
             };
 
-            CurrentBackgroundElement.BindProperty(LayeredBackgroundImage.FfmpegDecoderModeProperty,
-                                                  this,
-                                                  nameof(GlobalFFmpegDecodingMode),
-                                                  bindingMode: BindingMode.OneWay);
-
-            CurrentBackgroundElement.BindProperty(LayeredBackgroundImage.ParallaxHoverSourceProperty,
-                                                  this,
-                                                  nameof(GlobalParallaxHoverSource),
-                                                  bindingMode: BindingMode.OneWay);
-
-            CurrentBackgroundElement.BindProperty(LayeredBackgroundImage.IsParallaxEnabledProperty,
-                                                  this,
-                                                  nameof(GlobalIsBackgroundParallaxEffectEnabled),
-                                                  bindingMode: BindingMode.OneWay);
-
-            CurrentBackgroundElement.BindProperty(LayeredBackgroundImage.ParallaxHorizontalShiftProperty,
-                                                  this,
-                                                  nameof(GlobalBackgroundParallaxPixelShift),
-                                                  bindingMode: BindingMode.OneWay);
-
-            CurrentBackgroundElement.BindProperty(LayeredBackgroundImage.ParallaxVerticalShiftProperty,
-                                                  this,
-                                                  nameof(GlobalBackgroundParallaxPixelShift),
-                                                  bindingMode: BindingMode.OneWay);
-
-            CurrentBackgroundElement.BindProperty(LayeredBackgroundImage.IsAudioEnabledProperty,
-                                                  this,
-                                                  nameof(GlobalBackgroundAudioEnabled),
-                                                  bindingMode: BindingMode.OneWay);
-
-            CurrentBackgroundElement.BindProperty(LayeredBackgroundImage.AudioVolumeProperty,
-                                                  this,
-                                                  nameof(GlobalBackgroundAudioVolume),
-                                                  bindingMode: BindingMode.OneWay,
-                                                  converter: MinMaxToPercentConverter);
-
-            CurrentBackgroundElement.BindProperty(LayeredBackgroundImage.IsBackgroundElevatedProperty,
-                                                  this,
-                                                  nameof(IsBackgroundElevated),
-                                                  bindingMode: BindingMode.OneWay);
-
-            CurrentBackgroundElement.BindProperty(LayeredBackgroundImage.ForegroundOpacityProperty,
-                                                  this,
-                                                  nameof(ForegroundOpacity),
-                                                  bindingMode: BindingMode.OneWay);
-
-            CurrentBackgroundElement.BindProperty(LayeredBackgroundImage.SmokeOpacityProperty,
-                                                  this,
-                                                  nameof(SmokeOpacity),
-                                                  bindingMode: BindingMode.OneWay);
-
             PresenterGrid?.Children.Clear();
             PresenterGrid?.Children.Add(CurrentBackgroundElement);
         }
 
+        CurrentBackgroundElement.BindProperty(LayeredBackgroundImage.UseSwapChainProperty,
+                                              this,
+                                              nameof(GlobalUseSwapChainRenderer),
+                                              bindingMode: BindingMode.OneWay);
+
+        CurrentBackgroundElement.BindProperty(LayeredBackgroundImage.PixelFormatProperty,
+                                              this,
+                                              nameof(GlobalDirect3DPixelFormat),
+                                              bindingMode: BindingMode.OneWay,
+                                              converter: StaticConverter<StructToStructConverter<ImageBackgroundPixelFormat, DirectXPixelFormat>>.Shared);
+
+        CurrentBackgroundElement.BindProperty(LayeredBackgroundImage.FfmpegDecoderModeProperty,
+                                              this,
+                                              nameof(GlobalFFmpegDecodingMode),
+                                              bindingMode: BindingMode.OneWay);
+
+        CurrentBackgroundElement.BindProperty(LayeredBackgroundImage.ParallaxHoverSourceProperty,
+                                              this,
+                                              nameof(GlobalParallaxHoverSource),
+                                              bindingMode: BindingMode.OneWay);
+
+        CurrentBackgroundElement.BindProperty(LayeredBackgroundImage.IsParallaxEnabledProperty,
+                                              this,
+                                              nameof(GlobalIsBackgroundParallaxEffectEnabled),
+                                              bindingMode: BindingMode.OneWay);
+
+        CurrentBackgroundElement.BindProperty(LayeredBackgroundImage.ParallaxHorizontalShiftProperty,
+                                              this,
+                                              nameof(GlobalBackgroundParallaxPixelShift),
+                                              bindingMode: BindingMode.OneWay);
+
+        CurrentBackgroundElement.BindProperty(LayeredBackgroundImage.ParallaxVerticalShiftProperty,
+                                              this,
+                                              nameof(GlobalBackgroundParallaxPixelShift),
+                                              bindingMode: BindingMode.OneWay);
+
+        CurrentBackgroundElement.BindProperty(LayeredBackgroundImage.IsAudioEnabledProperty,
+                                              this,
+                                              nameof(GlobalBackgroundAudioEnabled),
+                                              bindingMode: BindingMode.OneWay);
+
+        CurrentBackgroundElement.BindProperty(LayeredBackgroundImage.AudioVolumeProperty,
+                                              this,
+                                              nameof(GlobalBackgroundAudioVolume),
+                                              bindingMode: BindingMode.OneWay,
+                                              converter: MinMaxToPercentConverter);
+
+        CurrentBackgroundElement.BindProperty(LayeredBackgroundImage.IsBackgroundElevatedProperty,
+                                              this,
+                                              nameof(IsBackgroundElevated),
+                                              bindingMode: BindingMode.OneWay);
+
+        CurrentBackgroundElement.BindProperty(LayeredBackgroundImage.ForegroundOpacityProperty,
+                                              this,
+                                              nameof(ForegroundOpacity),
+                                              bindingMode: BindingMode.OneWay);
+
+        CurrentBackgroundElement.BindProperty(LayeredBackgroundImage.SmokeOpacityProperty,
+                                              this,
+                                              nameof(SmokeOpacity),
+                                              bindingMode: BindingMode.OneWay);
+
         return CurrentBackgroundElement;
+
+        static LayeredBackgroundImage? TryFindExistingFromPresenterGrid(Panel? presenterGrid)
+        {
+            if (presenterGrid is not { Children: { Count: > 0 } list })
+            {
+                return null;
+            }
+
+            return list.OfType<LayeredBackgroundImage>().LastOrDefault();
+        }
     }
 
     private async void LoadMediaAccentColor(Uri mediaUri)
@@ -268,7 +301,7 @@ public partial class ImageBackgroundManager
         }
         catch (Exception ex)
         {
-            Logger.LogWriteLine($"LoadMediaAccentColor failed: {ex}", LogType.Error, true);
+            Logger.WriteLine($"LoadMediaAccentColor failed: {ex}", LogType.Error, true);
             SentryHelper.ExceptionHandler(ex);
         }
     }

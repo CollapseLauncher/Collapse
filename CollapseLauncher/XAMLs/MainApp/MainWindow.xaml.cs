@@ -9,11 +9,12 @@ using CollapseLauncher.Pages.OOBE;
 using CollapseLauncher.Statics;
 using CollapseLauncher.XAMLs.Theme.CustomControls;
 using CommunityToolkit.WinUI.Animations;
-using Hi3Helper;
+using Hi3Helper.Log;
 using Hi3Helper.SentryHelper;
 using Hi3Helper.Shared.Region;
 using Hi3Helper.Win32.ManagedTools;
 using Hi3Helper.Win32.Native.LibraryImport;
+using Hi3Helper.Win32.Native.Structs;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
@@ -25,13 +26,12 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Windows.Foundation;
 using Windows.Graphics;
 using Windows.UI;
 using static CollapseLauncher.Dialogs.SimpleDialogs;
 using static CollapseLauncher.InnerLauncherConfig;
-using static Hi3Helper.Logger;
 using static Hi3Helper.Shared.Region.LauncherConfig;
+using Rect = Windows.Foundation.Rect;
 
 // ReSharper disable RedundantExtendsListEntry
 // ReSharper disable IdentifierTypo
@@ -102,7 +102,7 @@ namespace CollapseLauncher
             }
             catch (Exception ex)
             {
-                LogWriteLine($"Failure while initializing window properties!!!\r\n{ex}", LogType.Error, true);
+                Logger.WriteLine($"Failure while initializing window properties!!!\r\n{ex}", LogType.Error, true);
                 SentryHelper.ExceptionHandler(ex, SentryHelper.ExceptionType.UnhandledOther);
                 //Console.ReadLine();
                 throw;
@@ -253,7 +253,7 @@ namespace CollapseLauncher
             }
         }
 
-        private static bool ConsoleCtrlHandler(uint dwCtrlType)
+        private static BOOL ConsoleCtrlHandler(uint dwCtrlType)
         {
             ImageLoaderHelper.DestroyWaifu2X();
             return true;
@@ -276,11 +276,7 @@ namespace CollapseLauncher
         private void MainFrameChangerInvoker_WindowFrameEvent(object sender, MainFrameProperties e)
         {
             if (e.RequireCacheReset)
-            {
-                int cacheSizeOld = RootFrame.CacheSize;
-                RootFrame.CacheSize = 0;
-                RootFrame.CacheSize = cacheSizeOld;
-            }
+                RootFrame.ResetFrameHistory(true);
 
             RootFrame.Navigate(e.FrameTo, null, e.Transition);
         }

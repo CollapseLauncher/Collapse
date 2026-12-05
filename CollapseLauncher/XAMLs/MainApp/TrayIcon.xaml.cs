@@ -3,19 +3,19 @@ using CollapseLauncher.Helper;
 using CommunityToolkit.Mvvm.Input;
 using H.NotifyIcon;
 using H.NotifyIcon.Core;
-using Hi3Helper;
+using Hi3Helper.Log;
 using Hi3Helper.SentryHelper;
 using Hi3Helper.Shared.Region;
 using Hi3Helper.Win32.Native.LibraryImport;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using Microsoft.Win32;
 using System;
 using System.Drawing;
 using System.Threading.Tasks;
 using static CollapseLauncher.InnerLauncherConfig;
 using static CollapseLauncher.Pages.HomePage;
-using static Hi3Helper.Logger;
 
 // Resharper disable all
 
@@ -24,6 +24,14 @@ namespace CollapseLauncher
     public sealed partial class TrayIcon
     {
         internal static TrayIcon Current { get; private set; }
+
+        private const string HideWindowGlyph = "\uE949"; // CalculatorSubtract
+        private const string ShowWindowGlyph = "\uE744"; // ResizeMouseMedium
+
+        private TrayMenuHost _menuHost;
+        private MenuFlyoutItem _mainToggle;
+        private MenuFlyoutItem _consoleToggle;
+        private MenuFlyoutItem _exitItem;
 
         internal bool IsCreated
         {
@@ -34,7 +42,7 @@ namespace CollapseLauncher
                 {
                     var s = new System.Diagnostics.StackTrace();
                     var c = System.Diagnostics.DiagnosticMethodInfo.Create(s.GetFrame(1));
-                    LogWriteLine($"[TrayIcon] {c.Name} called when TrayIcon is not created!", LogType.Error, true);
+                    Logger.WriteLine($"[TrayIcon] {c.Name} called when TrayIcon is not created!", LogType.Error, true);
                 }
                 return v;
             }
@@ -67,7 +75,7 @@ namespace CollapseLauncher
             ExceptionCatcher.ExceptionRaised += 
                 (_, e) =>
                     {
-                        LogWriteLine($"[TrayIcon] Somehow GUID set is failed, restarting app with new GUID!\r\n{e.Exception.Message}",
+                        Logger.WriteLine($"[TrayIcon] Somehow GUID set is failed, restarting app with new GUID!\r\n{e.Exception.Message}",
                                      LogType.Error, true);
 
                         var guid = LauncherConfig.SetGuid(instanceCount, null);
@@ -89,7 +97,7 @@ namespace CollapseLauncher
             var guid = LauncherConfig.GetGuid(instanceCount);
             if (Environment.OSVersion.Version >= new Version(10, 0, 22621) && !isOldTaskbar_EP())
             {
-                LogWriteLine("[TrayIcon] Initializing Tray with parameters:\r\n\t" +
+                Logger.WriteLine("[TrayIcon] Initializing Tray with parameters:\r\n\t" +
                              $"GUID: {guid}\r\n\t" +
                              $"Instance Count: {instanceCount}", LogType.Scheme, true);
                 CollapseTaskbar.SetValue(TaskbarIcon.IdProperty, guid);
@@ -98,13 +106,13 @@ namespace CollapseLauncher
             {
                 if (isOldTaskbar_EP())
                 {
-                    LogWriteLine("[TrayIcon] Detected ExplorerPatcher W10 Taskbar behavior!" +
+                    Logger.WriteLine("[TrayIcon] Detected ExplorerPatcher W10 Taskbar behavior!" +
                                  "Reverting to old GUID behavior, your taskbar position might be inconsistent.",
                                  LogType.Warning, true);
                 }
                 
                 var guidGet = CollapseTaskbar.GetValue(TaskbarIcon.IdProperty).ToString();
-                LogWriteLine("[TrayIcon] Initializing Tray with parameters:\r\n\t" +
+                Logger.WriteLine("[TrayIcon] Initializing Tray with parameters:\r\n\t" +
                              $"GUID: {guidGet}\r\n\t" +
                              $"Instance Count: {instanceCount}", LogType.Scheme, true);
             }
@@ -115,35 +123,77 @@ namespace CollapseLauncher
                 CollapseTaskbar.SetValue(TaskbarIcon.CustomNameProperty, $"Collapse Launcher{instanceIndicator}");
             }
             
-            // Bug in W10: Weird border issue
-            // Verdict: disable SecondWindow ContextMenuMode, use classic.
-            // if (isPreview) CollapseTaskbar.ContextMenuMode = ContextMenuMode.SecondWindow;
-#if DEBUG
             CollapseTaskbar.ToolTipText =
                 $"Collapse Launcher{instanceIndicator}\r\n" +
                 $"{_popupHelp1}\r\n" +
-                $"{_popupHelp2}";  
-#else
-            CollapseTaskbar.ToolTipText = 
-                $"Collapse Launcher{instanceIndicator}\r\n" +
-                $"{_popupHelp1}\r\n" +
                 $"{_popupHelp2}";
-#endif
-            CloseButton.Text = _exitApp;
 
-            // Switch toggle text to see if it's started with Start
-            MainTaskbarToggle.Text = (m_appMode == AppMode.StartOnTray) ? _showApp : _hideApp;
-            ConsoleTaskbarToggle.Text = (m_appMode == AppMode.StartOnTray) ? _showConsole : _hideConsole;
+            MessageWindow messageWindow = CollapseTaskbar.TrayIcon.MessageWindow;
+            messageWindow.KeyboardEventReceived += OnTrayContextMenu;
 
             CollapseTaskbar.Icon = Icon.FromHandle(LauncherConfig.AppIconSmall);
             CollapseTaskbar.Visibility = Visibility.Visible;
             
-            CollapseTaskbar.TrayIcon.MessageWindow.BalloonToolTipChanged += BalloonChangedEvent;
+            messageWindow.BalloonToolTipChanged += BalloonChangedEvent;
         }
 
         public void Dispose()
         {
-            CollapseTaskbar.Dispose();
+            CollapseTaskbar.TrayIcon.MessageWindow.KeyboardEventReceived -= OnTrayContextMenu;
+            TrayMenuHost host = _menuHost;
+            _menuHost = null;
+            try
+            {
+                host?.Dispose();
+            }
+            finally
+            {
+                CollapseTaskbar.Dispose();
+            }
+        }
+
+        private async void OnTrayContextMenu(object sender, MessageWindow.KeyboardEventReceivedEventArgs args)
+        {
+            if (args.KeyboardEvent != KeyboardEvent.ContextMenu || !CollapseTaskbar.IsCreated) return;
+
+            // H.NotifyIcon exposes the packed screen coordinates as unsigned words.
+            Point point = new((short)args.Point.X, (short)args.Point.Y);
+            TrayMenuHost host = _menuHost;
+            try
+            {
+                // The WinUI menu must acquire its XamlRoot from the tray host.
+                host = _menuHost ??= new TrayMenuHost(CreateTrayMenu(), CollapseTaskbar.TrayIcon, UpdateContextMenu);
+                await host.ShowAsync(point, ActualTheme, FlowDirection);
+            }
+            catch (Exception ex)
+            {
+                if (_menuHost != host) return;
+                _menuHost = null;
+                try
+                {
+                    host?.Dispose();
+                }
+                catch (Exception cleanupException)
+                {
+                    ex = new AggregateException(ex, cleanupException);
+                }
+                Logger.WriteLine($"[TrayIcon] Could not open the tray menu.\r\n{ex}", LogType.Warning, true);
+            }
+        }
+
+        private MenuFlyout CreateTrayMenu()
+        {
+            _mainToggle = CreateItem(ToggleMainVisibilityButtonCommand, HideWindowGlyph);
+            _consoleToggle = CreateItem(ToggleConsoleVisibilityButtonCommand, "\uE756"); // CommandPrompt
+            _exitItem = CreateItem(CloseAppCommand, "\uE7E8"); // PowerButton
+            return new MenuFlyout { Items = { _mainToggle, _consoleToggle, new MenuFlyoutSeparator(), _exitItem } };
+
+            MenuFlyoutItem CreateItem(IRelayCommand command, string glyph) => new()
+            {
+                Command = command,
+                Padding = new Thickness(11, 4, 11, 7), // Match the template's NarrowPadding state.
+                Icon = new FontIcon { Glyph = glyph }
+            };
         }
 
         /// <summary>
@@ -237,12 +287,6 @@ namespace CollapseLauncher
         private void BringToForegroundInvoke() => BringToForeground();
 
         /// <summary>
-        /// Update tray context menu
-        /// </summary>
-        [RelayCommand]
-        private void UpdateContextMenuInvoke() => UpdateContextMenu();
-
-        /// <summary>
         /// Close app
         /// </summary>
         [RelayCommand]
@@ -263,15 +307,13 @@ namespace CollapseLauncher
                 if (PInvoke.IsWindowVisible(consoleWindowHandle) && !forceShow)
                 {
                     LoggerConsole.DisposeConsole();
-                    ConsoleTaskbarToggle.Text = _showConsole;
-                    LogWriteLine("Console is hidden!");
+                    Logger.WriteLine("Console is hidden!");
                 }
                 else
                 {
                     LoggerConsole.AllocateConsole();
                     PInvoke.SetForegroundWindow(PInvoke.GetConsoleWindow());
-                    ConsoleTaskbarToggle.Text = _hideConsole;
-                    LogWriteLine("Console is visible!");
+                    Logger.WriteLine("Console is visible!");
                 }
             }
         }
@@ -288,11 +330,10 @@ namespace CollapseLauncher
             {
                 WindowUtility.CurrentWindow?.Hide(false);
                 EfficiencyModeWrapper(true);
-                MainTaskbarToggle.Text     = _showApp;
                 // Increase refresh rate to 1000ms when main window is hidden
                 RefreshRate = RefreshRateSlow;
                 m_homePage?.StopCarouselSlideshow();
-                LogWriteLine("Main window is hidden!");
+                Logger.WriteLine("Main window is hidden!");
 
                 // Spawn the hidden to tray toast notification
                 ShowNotification(Locale.Current.Lang?._NotificationToast?.WindowHiddenToTray_Title,
@@ -305,11 +346,10 @@ namespace CollapseLauncher
                 WindowUtility.CurrentWindow?.Show(false);
                 EfficiencyModeWrapper(false);
                 PInvoke.SetForegroundWindow(mainWindowHandle);
-                MainTaskbarToggle.Text = _hideApp;
                 m_homePage?.StartCarouselSlideshow();
                 // Revert refresh rate to its default
                 RefreshRate = RefreshRateDefault;
-                LogWriteLine("Main window is shown!");
+                Logger.WriteLine("Main window is shown!");
             }
         }
 
@@ -375,27 +415,17 @@ namespace CollapseLauncher
         // ReSharper disable once MemberCanBePrivate.Global
         public void UpdateContextMenu()
         {
-            if (!IsCreated) return;
-            // Enable visibility toggle for console if the console is enabled
-            if (LauncherConfig.GetAppConfigValue("EnableConsole").ToBool())
-            {
-                ConsoleTaskbarToggle.IsEnabled = true;
-            }
-            else
-            {
-                ConsoleTaskbarToggle.IsEnabled = false;
-                ConsoleTaskbarToggle.Text = _hideConsole;
-            }
-            
-            // Force refresh all text based on their respective window state
-            nint consoleWindowHandle = PInvoke.GetConsoleWindow();
-            nint mainWindowHandle    = WindowUtility.CurrentWindowPtr;
-            
-            bool isMainWindowVisible = PInvoke.IsWindowVisible(mainWindowHandle);
-            bool isConsoleVisible    = LauncherConfig.GetAppConfigValue("EnableConsole").ToBool() && PInvoke.IsWindowVisible(consoleWindowHandle);
+            if (!IsCreated || _mainToggle is null) return;
 
-            ConsoleTaskbarToggle.Text = isConsoleVisible ? _hideConsole : _showConsole;
-            MainTaskbarToggle.Text    = isMainWindowVisible ? _hideApp : _showApp;
+            bool consoleEnabled = LauncherConfig.GetAppConfigValue("EnableConsole").ToBool();
+            bool isConsoleVisible = consoleEnabled && PInvoke.IsWindowVisible(PInvoke.GetConsoleWindow());
+            bool isMainWindowVisible = PInvoke.IsWindowVisible(WindowUtility.CurrentWindowPtr);
+
+            _exitItem.Text = _exitApp;
+            _consoleToggle.IsEnabled = consoleEnabled;
+            _consoleToggle.Text = isConsoleVisible ? _hideConsole : _showConsole;
+            _mainToggle.Text = isMainWindowVisible ? _hideApp : _showApp;
+            ((FontIcon)_mainToggle.Icon).Glyph = isMainWindowVisible ? HideWindowGlyph : ShowWindowGlyph;
         }
 
         /// <summary>
@@ -451,7 +481,7 @@ namespace CollapseLauncher
             }
             catch (Exception e) //Just write a log if it throws an error, not that important anyway o((⊙﹏⊙))o.
             {
-                LogWriteLine($"Failed when trying to send notification!\r\n\tTitle: {title}\r\n\t{message}\r\n{e}",
+                Logger.WriteLine($"Failed when trying to send notification!\r\n\tTitle: {title}\r\n\t{message}\r\n{e}",
                              LogType.Error, true);
             }
         }
@@ -468,7 +498,7 @@ namespace CollapseLauncher
             catch (Exception ex)
             {
                 SentryHelper.ExceptionHandler(ex, SentryHelper.ExceptionType.UnhandledOther);
-                LogWriteLine($"Failed when trying to toggle Efficiency Mode!\r\n{ex}", LogType.Error, true);
+                Logger.WriteLine($"Failed when trying to toggle Efficiency Mode!\r\n{ex}", LogType.Error, true);
             }
         }
 

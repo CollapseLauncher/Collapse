@@ -562,8 +562,16 @@
 
     "ImageBackground": "图像背景设置",
     "VideoBackground": "视频背景设置",
+    "VideoBackground_RendererTitle": "视频背景渲染器设置",
+    "VideoBackground_RendererUseAsyncSwapChain": "使用异步 Direct3D 交换链渲染器",
+    "VideoBackground_RendererUseAsyncSwapChainTooltip1": "交换链的工作方式是：在帧绘制过程中进行渲染缓冲区交换，随后将绘制好的帧直接显示到屏幕上。",
+    "VideoBackground_RendererUseAsyncSwapChainTooltip2": "此渲染器运行时不会干扰 UI 线程，因此能显著减少浏览 UI 时出现的卡顿和掉帧。",
+    "VideoBackground_RendererUseAsyncSwapChainTooltip3": "不过，若在启用此渲染器的同时也启用了",
+    "VideoBackground_RendererUseAsyncSwapChainTooltip4": "选项，部分 XAML 合成效果（如亚克力模糊）可能无法正常工作。",
+    "VideoBackground_RendererSwapChainPixelFormat": "Direct3D 交换链像素格式",
     "VideoBackground_IsEnableAudio": "启用声音",
     "VideoBackground_IsEnableAcrylicBackground": "使用视频背景时使用亚克力效果",
+    "VideoBackground_ForceStaticImageOverVideoBackground": "强制静态图像覆盖动态背景",
     "VideoBackground_AudioVolume": "音量",
     "VideoBackground_UseFFmpeg": "使用 FFmpeg 进行视频解码",
     "VideoBackground_FFmpegVideoDecodingMethod": "FFmpeg 解码模式",
@@ -1836,6 +1844,18 @@
     "AutomaticSystemDecoder": "与“自动”模式相同，但如果可用，FFmpeg 将使用内置的系统解码器进行解码。",
     "ForceSystemDecoder": "FFmpeg 将强制使用内置的系统解码器，而非 FFmpeg 库中自带的解码器。如果该解码器不可用，您可能需要安装额外的 Windows Media Foundation 编解码器才能在此模式下播放视频，否则可能无法正常播放。",
     "ForceFFmpegSoftwareDecoder": "与“自动”模式相同，但 FFmpeg 将强制使用软件解码器，而非硬件加速解码器。"
+  },
+
+  "_DictKvpImageBackgroundPixelFormat": {
+    "RGBA32_Float": "RGB + Alpha 通道（32 位浮点）",
+    "RGBA16_Float": "RGB + Alpha 通道（16 位浮点）",
+    "BGRA8_UInt": "BGR + Alpha 通道（8 位无符号整数）"
+  },
+
+  "_DictKvpImageBackgroundPixelFormatTooltip": {
+    "RGBA32_Float": "使用红-绿-蓝 + Alpha 像素顺序，精度为 32 位浮点，可显示 SDR 和 HDR 视频。不过，此模式在大多数显卡上可能不受支持。",
+    "RGBA16_Float": "使用红-绿-蓝 + Alpha 像素顺序，精度为 16 位浮点，可显示 SDR 和 HDR 视频。",
+    "BGRA8_UInt": "使用蓝-绿-红 + Alpha 像素顺序，精度为 8 位无符号整数，仅能显示 SDR 视频。"
   },
 
   "_OOBEAgreementMenu": {

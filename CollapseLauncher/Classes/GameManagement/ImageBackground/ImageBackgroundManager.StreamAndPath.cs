@@ -25,7 +25,8 @@ public partial class ImageBackgroundManager
         @"Assets\Images\PageBackground\default_genshin.avif",
         @"Assets\Images\PageBackground\default_honkai.avif",
         @"Assets\Images\PageBackground\default_starrail.avif",
-        @"Assets\Images\PageBackground\default_zzz.avif"
+        @"Assets\Images\PageBackground\default_zzz.avif",
+        @"Assets\Images\PageBackground\default_planet.avif"
     ];
 
     #endregion
