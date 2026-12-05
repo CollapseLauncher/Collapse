@@ -861,7 +861,7 @@
     "RightPanelImportTitle1": "Нажмите, чтобы добавить",
     "RightPanelImportTitle2": "или",
     "RightPanelImportTitle3": "",
-    "RightPanelImportTitle4": "Drop plugin files anywhere in this panel",
+    "RightPanelImportTitle4": "Можно в любое место этой области!",
 
     "Error_NoPluginImported": "No plugin has been imported due to following error:",
     "Error_AccessDeniedPluginInstall": "Permission was denied while reading or installing the plugin.",
@@ -1485,7 +1485,7 @@
     "UpdateHeader4": "Скорость:",
     "UpdateHeader5PlaceHolder": "Загрузка обновления [- / -]:",
 
-    "UpdateForcedHeader": "The launcher will be forcibly updated due to urgent fixes required to maintain functionality.",
+    "UpdateForcedHeader": "Лаунчер будет принудительно обновлен в связи со срочными изменениями, чтобы обеспечить правильную работу лаунчера.",
 
     "UpdateStatus1": "Получение обновлений:",
     "UpdateMessage1": "Соединение с репозиторием обновлений...",
