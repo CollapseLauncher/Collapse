@@ -299,19 +299,17 @@
                                         </Button.Content>
                                         <Button.Flyout>
                                             <Flyout Placement="Right">
-                                                <StackPanel Spacing="16">
+                                                <StackPanel Spacing="16"
+                                                            MaxWidth="420">
                                                     <StackPanel Spacing="8">
                                                         <TextBlock Text="{x:Bind helper:Locale.Current.Lang._SettingsPage.VideoBackground_RendererUseAsyncSwapChain, Mode=OneWay}"
                                                                    TextWrapping="Wrap"
                                                                    Style="{ThemeResource BodyLargeStrongTextBlockStyle}"/>
                                                         <TextBlock TextWrapping="Wrap"
-                                                                   MaxWidth="420"
                                                                    Text="{x:Bind helper:Locale.Current.Lang._SettingsPage.VideoBackground_RendererUseAsyncSwapChainTooltip1, Mode=OneWay}"/>
                                                         <TextBlock TextWrapping="Wrap"
-                                                                   MaxWidth="420"
                                                                    Text="{x:Bind helper:Locale.Current.Lang._SettingsPage.VideoBackground_RendererUseAsyncSwapChainTooltip2, Mode=OneWay}"/>
-                                                        <TextBlock TextWrapping="Wrap"
-                                                                   MaxWidth="420">
+                                                        <TextBlock TextWrapping="Wrap">
                                                             <Run Text="{x:Bind helper:Locale.Current.Lang._SettingsPage.VideoBackground_RendererUseAsyncSwapChainTooltip3, Mode=OneWay}"/>
                                                             <Run Text="{x:Bind helper:Locale.Current.Lang._SettingsPage.EnableAcrylicEffect, Mode=OneWay}"
                                                                  FontWeight="Bold"
