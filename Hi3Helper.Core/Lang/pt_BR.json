@@ -1485,7 +1485,7 @@
     "UpdateHeader4": "Velocidade:",
     "UpdateHeader5PlaceHolder": "Baixando Atualização [- / -]:",
 
-    "UpdateForcedHeader": "The launcher will be forcibly updated due to urgent fixes required to maintain functionality.",
+    "UpdateForcedHeader": "O cliente será atualizado à força devido a alterações urgentes para garantir que o cliente funcione corretamente.",
 
     "UpdateStatus1": "Buscando Atualização:",
     "UpdateMessage1": "Conectando ao Repositório de Atualização...",
