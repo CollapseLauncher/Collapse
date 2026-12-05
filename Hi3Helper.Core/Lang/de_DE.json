@@ -580,7 +580,7 @@
     "VideoBackground_FFmpegInstallStatus_NotInstalled": "Nicht installiert",
     "VideoBackground_FFmpegInstallBtn_InstallationWizard": "Neuinstallation oder Suchassistent starten",
     "VideoBackground_FFmpegInstallNote": "Hinweis",
-    "VideoBackground_FFmpegInstallNoteContent": "Collapse Launcher only supports FFmpeg 8.x build. Other builds of FFmpeg aren't currently supported!",
+    "VideoBackground_FFmpegInstallNoteContent": "Collapse Launcher unterstützt nur die FFmpeg-Version 8.x. Andere Versionen von FFmpeg werden derzeit nicht unterstützt!",
     "VideoBackground_FFmpegInstallLockedTitle": "Änderung der FFmpeg-Installation ist gesperrt",
     "VideoBackground_FFmpegInstallLockedContent": "FFmpeg wird derzeit für die Dekodierung des Hintergrunds verwendet. Um deine bestehende Installation anzupassen, deaktiviere bitte zunächst die Option „FFmpeg für die Videodekodierung verwenden“, starte dann den Launcher neu und kehre zu dieser Einstellung zurück.",
 
@@ -858,7 +858,7 @@
     "ListViewFooterWarning1": "Der Launcher muss neu gestartet werden, damit die Änderungen wirksam werden!",
     "ListViewFooterRestartButton": "Launcher neustarten",
 
-    "RightPanelImportTitle1": "Click to Browse or drop a",
+    "RightPanelImportTitle1": "Klicke, um die",
     "RightPanelImportTitle2": "oder",
     "RightPanelImportTitle3": "",
     "RightPanelImportTitle4": "Drop plugin files anywhere in this panel",
@@ -1298,7 +1298,7 @@
     "BgContextMenu_ParallaxPixelShiftCustomDialogTitle": "Benutzerdefinierte Parallax-Pixel festlegen (Min: {0}px, Max: {1}px)",
 
     "StartupFFmpegInstallDialogTitle": "Installation von FFmpeg ist erforderlich",
-    "StartupFFmpegInstallDialogSubtitle1": "Collapse Launcher has now require FFmpeg decoder (build 8.x) to be installed in order to play video background properly. Click on \"",
+    "StartupFFmpegInstallDialogSubtitle1": "Collapse Launcher benötigt nun den FFmpeg-Decoder (Build 8.x), damit Videos im Hintergrund ordnungsgemäß wiedergegeben werden können. Klicke auf \"",
     "StartupFFmpegInstallDialogSubtitle2": "\", um FFmpeg neu zu installieren oder den Decoder in deiner bestehenden Installation zu suchen, oder klicke auf \"",
     "StartupFFmpegInstallDialogSubtitle3": "\", um weiterhin den integrierten Decoder von Windows Media Foundation zu verwenden.",
     "StartupFFmpegInstallDialogSubtitle4": "Hinweis:",
@@ -1485,7 +1485,7 @@
     "UpdateHeader4": "Geschwindigkeit:",
     "UpdateHeader5PlaceHolder": "Herunterladen von Updates [- / -]:",
 
-    "UpdateForcedHeader": "The launcher will be forcibly updated due to urgent fixes required to maintain functionality.",
+    "UpdateForcedHeader": "Der Launcher muss aufgrund dringender Änderungen zwingend aktualisiert werden, um seine ordnungsgemäße Funktion sicherzustellen.",
 
     "UpdateStatus1": "Update abrufen:",
     "UpdateMessage1": "Verbinde zum Update Repository...",
