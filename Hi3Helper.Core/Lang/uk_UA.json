@@ -1485,7 +1485,7 @@
     "UpdateHeader4": "Швидкість:",
     "UpdateHeader5PlaceHolder": "Завантажуємо оновлення [- / -]:",
 
-    "UpdateForcedHeader": "The launcher will be forcibly updated due to urgent fixes required to maintain functionality.",
+    "UpdateForcedHeader": "Програма буде примусово оновлена у зв'язку з нагальними змінами, щоб забезпечити належну роботу програми.",
 
     "UpdateStatus1": "Отримуємо оновлення:",
     "UpdateMessage1": "Підключаємося до репозиторію оновлення:",
