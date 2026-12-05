@@ -28,6 +28,7 @@ internal static partial class LayeredBackgroundImageExtensions
             bool              isAutoPlay,
             bool              isMuted,
             Action?           onMediaOpened  = null,
+            Action?           onMediaFailed  = null,
             TimeSpan          lastOpenedTime = default,
             CancellationToken token          = default)
     {
@@ -45,9 +46,10 @@ internal static partial class LayeredBackgroundImageExtensions
         };
 
         if (onMediaOpened != null)
-        {
             mediaPlayer.MediaOpened += MediaPlayerOnMediaOpened;
-        }
+
+        if (onMediaFailed != null)
+            mediaPlayer.MediaFailed += MediaPlayerOnMediaFailed;
 
         IMediaPlaybackSource? mediaPlaybackSource = null;
         FFmpegMediaSource?    ffmpegMediaSource   = null;
@@ -75,45 +77,29 @@ internal static partial class LayeredBackgroundImageExtensions
                 if (token.IsCancellationRequested)
                     return (null, null);
 
-                if (source is IRandomAccessStream or Stream)
+                switch (source)
                 {
-                    IRandomAccessStream? randomStream = source as IRandomAccessStream;
-                    randomStream ??= (source as Stream)?.AsRandomAccessStream(true, true);
-
-                    ffmpegMediaSource = await FFmpegMediaSource
-                       .CreateFromStreamAsync(randomStream,
-                                              ffmpegConfig,
-                                              windowId.Value);
-                }
-
-                if (source is Uri sourceAsUri ||
-                    (source is string sourceUriAsString &&
-                     Uri.TryCreate(sourceUriAsString, UriKind.Absolute, out sourceAsUri!)))
-                {
-                    if (sourceAsUri.IsFile)
+                    case IRandomAccessStream or Stream:
                     {
-                        string fullyQualifiedPath = sourceAsUri.LocalPath.GetFullyQualifiedPath();
-                        ffmpegMediaSource = await FFmpegMediaSource
-                           .CreateFromFileAsync(fullyQualifiedPath,
-                                                ffmpegConfig,
-                                                windowId.Value);
+                        IRandomAccessStream? randomStream = source as IRandomAccessStream;
+                        randomStream ??= (source as Stream)?.AsRandomAccessStream(true, true);
+
+                        ffmpegMediaSource = await FFmpegMediaSource.CreateFromStreamAsync(randomStream, ffmpegConfig, windowId.Value);
+                        break;
                     }
-
-                    ffmpegMediaSource ??= await FFmpegMediaSource
-                       .CreateFromUriAsync(sourceAsUri.ToString(),
-                                           ffmpegConfig,
-                                           windowId.Value);
-                }
-
-                if (source is string sourceAsString)
-                {
-                    sourceAsString = sourceAsString.GetFullyQualifiedPath();
-                    if (Uri.TryCreate(sourceAsString, UriKind.Absolute, out Uri? localPathUri))
+                    case Uri sourceAsUri:
+                    case string sourceUriAsString when Uri.TryCreate(sourceUriAsString, UriKind.Absolute, out sourceAsUri!):
                     {
-                        ffmpegMediaSource = await FFmpegMediaSource
-                           .CreateFromFileAsync(localPathUri.LocalPath,
-                                                ffmpegConfig,
-                                                windowId.Value);
+                        if (sourceAsUri.IsFile)
+                        {
+                            string fullyQualifiedPath = sourceAsUri.LocalPath.GetFullyQualifiedPath();
+                            ffmpegMediaSource = await FFmpegMediaSource.CreateFromFileAsync(fullyQualifiedPath, ffmpegConfig, windowId.Value);
+                        }
+                        else
+                        {
+                            ffmpegMediaSource = await FFmpegMediaSource.CreateFromUriAsync(sourceAsUri.ToString(), ffmpegConfig, windowId.Value);
+                        }
+                        break;
                     }
                 }
 
@@ -142,7 +128,15 @@ internal static partial class LayeredBackgroundImageExtensions
         void MediaPlayerOnMediaOpened(MediaPlayer sender, object args)
         {
             mediaPlayer.MediaOpened -= MediaPlayerOnMediaOpened;
-            onMediaOpened();
+            mediaPlayer.MediaFailed -= MediaPlayerOnMediaFailed;
+            onMediaOpened?.Invoke();
+        }
+
+        void MediaPlayerOnMediaFailed(MediaPlayer sender, object args)
+        {
+            mediaPlayer.MediaOpened -= MediaPlayerOnMediaOpened;
+            mediaPlayer.MediaFailed -= MediaPlayerOnMediaFailed;
+            onMediaFailed?.Invoke();
         }
     }
 

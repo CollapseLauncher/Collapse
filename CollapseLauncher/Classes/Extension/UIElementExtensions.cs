@@ -1,7 +1,7 @@
 ﻿using CollapseLauncher.Helper.Animation;
 using CommunityToolkit.WinUI;
-using Hi3Helper;
 using Hi3Helper.CommunityToolkit.WinUI.Controls;
+using Hi3Helper.Log;
 using Hi3Helper.SentryHelper;
 using Microsoft.UI;
 using Microsoft.UI.Input;
@@ -1250,7 +1250,7 @@ namespace CollapseLauncher.Extension
                 catch (Exception ex)
                 {
                     SentryHelper.ExceptionHandler(ex, SentryHelper.ExceptionType.UnhandledXaml);
-                    Logger.LogWriteLine($"Failed while attaching shadow to an element\r\n{ex}", LogType.Warning, true);
+                    Logger.WriteLine($"Failed while attaching shadow to an element\r\n{ex}", LogType.Warning, true);
                 }
             }
         }
@@ -1438,6 +1438,17 @@ namespace CollapseLauncher.Extension
             comboBox.SelectedItem = null;
             comboBox.SelectedItem = lastSelectedItem;
             comboBox.UpdateLayout();
+        }
+
+        internal static void ResetFrameHistory(this Frame frame, bool flushCache = false)
+        {
+            frame.BackStack.Clear();
+            if (!flushCache)
+                return;
+
+            int previousCache = frame.CacheSize;
+            frame.CacheSize = 0;
+            frame.CacheSize = previousCache;
         }
     }
 }

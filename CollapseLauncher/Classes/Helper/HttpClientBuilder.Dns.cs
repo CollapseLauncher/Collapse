@@ -1,5 +1,5 @@
 ﻿using CollapseLauncher.Plugins;
-using Hi3Helper;
+using Hi3Helper.Log;
 using Hi3Helper.Shared.Region;
 using Hi3Helper.Win32.Native.Structs.Dns.RecordDataType;
 using System;
@@ -160,7 +160,7 @@ namespace CollapseLauncher.Helper
                     throw new NullReferenceException("[HttpClientBuilder<T>::ParseDnsSettings] No DnsServerTemplate is available!");
                 }
 
-                innerHosts = [$"${valueTemplate.Value.Key.ToLower()}"];
+                innerHosts = [$"${valueTemplate.Value.Key.ToLowerInvariant()}"];
             }
         }
 
@@ -185,7 +185,7 @@ namespace CollapseLauncher.Helper
                     if (!Enum.TryParse(inputConnType, true, out connType))
                     {
                         connType = DnsConnectionType.DoH;
-                        Logger.LogWriteLine($"[HttpClientBuilder<T>::TryParseDnsConnectionType] Cannot parse the connection type token. Falling back to DoH. Current string: {inputConnType.ToString()}", LogType.Error, true);
+                        Logger.WriteLine($"[HttpClientBuilder<T>::TryParseDnsConnectionType] Cannot parse the connection type token. Falling back to DoH. Current string: {inputConnType.ToString()}", LogType.Error, true);
                         return false;
                     }
 
@@ -275,7 +275,7 @@ namespace CollapseLauncher.Helper
                 hostRangeList.Add(currentRange);
             }
 
-            return hostRangeList.Count != 0 ? hostRangeList.ToArray() : null;
+            return hostRangeList.Count != 0 ? [.. hostRangeList] : null;
 
             static string GetStringFromRange(ReadOnlySpan<char> span, Range range)
                 => span[range].ToString();
@@ -310,7 +310,7 @@ namespace CollapseLauncher.Helper
                     return null;
                 }
 
-                IPAddress[] recordAddress = addressedHosts.ToArray();
+                IPAddress[] recordAddress = [.. addressedHosts];
                 if (bypassCache)
                 {
                     return recordAddress;
@@ -347,11 +347,11 @@ namespace CollapseLauncher.Helper
 
             if (nameServerList.Count != 0)
             {
-                UseExternalDns(nameServerList.ToArray());
+                UseExternalDns([.. nameServerList]);
                 return;
             }
 
-            Logger.LogWriteLine("[HttpClientBuilder<T>::ParseDnsSettings] No valid IP addresses has been parsed to be used as the DNS query host, the settings will be reverted", LogType.Warning, true);
+            Logger.WriteLine("[HttpClientBuilder<T>::ParseDnsSettings] No valid IP addresses has been parsed to be used as the DNS query host, the settings will be reverted", LogType.Warning, true);
         }
 
         private static IEnumerable<IPAddress> EnumerateHostAsIp(IEnumerable<string> input)
@@ -371,7 +371,7 @@ namespace CollapseLauncher.Helper
 
                 if (!IPAddress.TryParse(currentHostLocal, out IPAddress? addressFromString))
                 {
-                    Logger.LogWriteLine($"[HttpClientBuilder<T>::ParseDnsSettings] Cannot parse string: {currentHostLocal} as it's not a valid IPv4 or IPv6 address format", LogType.Warning, true);
+                    Logger.WriteLine($"[HttpClientBuilder<T>::ParseDnsSettings] Cannot parse string: {currentHostLocal} as it's not a valid IPv4 or IPv6 address format", LogType.Warning, true);
                     continue;
                 }
 
@@ -417,14 +417,18 @@ namespace CollapseLauncher.Helper
                 (ResourceRecordCollection recordsIpv4, ResourceRecordCollection recordsIpv6) =
                     await GetFallbackQuery(host, dnsNameServers, token);
 
-                (ResourceRecord record, uint timeToLive)[] recordInfo = recordsIpv4
-                                                                       .MergeWithZigZag(recordsIpv6)
-                                                                       .EnumerateAOrAAAARecordOnly()
-                                                                       .ToArray();
+                (ResourceRecord record, uint timeToLive)[] recordInfo =
+                [
+                    .. recordsIpv4
+                      .MergeWithZigZag(recordsIpv6)
+                      .EnumerateAOrAAAARecordOnly()
+                ];
 
-                cachedIpAddress = recordInfo
-                                 .Select(x => new IPAddress(x.record.Data.Span))
-                                 .ToArray();
+                cachedIpAddress =
+                [
+                    .. recordInfo
+                       .Select(x => new IPAddress(x.record.Data.Span))
+                ];
 
                 double avgTtl = recordInfo
                                .Select(x => x.timeToLive)
@@ -452,7 +456,7 @@ namespace CollapseLauncher.Helper
                 return (returnTuple.Value.Item1, returnTuple.Value.Item2);
             }
 
-            Logger.LogWriteLine($"[HttpClientBuilder<T>::GetFallbackQuery] Cannot resolve host: {host}. Trying to fallback...", LogType.Warning, true);
+            Logger.WriteLine($"[HttpClientBuilder<T>::GetFallbackQuery] Cannot resolve host: {host}. Trying to fallback...", LogType.Warning, true);
             DnsConnectionType[] restToTryType = Enum.GetValues<DnsConnectionType>();
             foreach (DnsConnectionType connType in restToTryType)
             {
@@ -465,7 +469,7 @@ namespace CollapseLauncher.Helper
                 }
 
                 if (lastException != null)
-                    Logger.LogWriteLine($"[HttpClientBuilder<T>::GetFallbackQuery] Cannot resolve host: {host} while using {connType} fallback connection. Ensure your ISP doesn't block the necessary ports.", LogType.Warning, true);
+                    Logger.WriteLine($"[HttpClientBuilder<T>::GetFallbackQuery] Cannot resolve host: {host} while using {connType} fallback connection. Ensure your ISP doesn't block the necessary ports.", LogType.Warning, true);
             }
 
             if (lastException != null)
@@ -556,9 +560,8 @@ namespace CollapseLauncher.Helper
                 return true;
             }
 
-            ResourceRecordCollection CreateFromSingle(string hostInner, byte[] addressByte)
-                => new(
-                       [new ResourceRecord(hostInner,
+            static ResourceRecordCollection CreateFromSingle(string hostInner, byte[] addressByte)
+                => new([new ResourceRecord(hostInner,
                                            addressByte.Length > 4 ? DnsType.AAAA : DnsType.A,
                                            DnsClass.IN,
                                            uint.MaxValue,
@@ -566,7 +569,7 @@ namespace CollapseLauncher.Helper
                                            addressByte)]
                       );
 
-            ResourceRecordCollection CreateEmpty() => new();
+            static ResourceRecordCollection CreateEmpty() => new();
         }
 
         private static bool TryGetCachedIp(ReadOnlySpan<char> host, out IPAddress[]? cachedIpAddress)

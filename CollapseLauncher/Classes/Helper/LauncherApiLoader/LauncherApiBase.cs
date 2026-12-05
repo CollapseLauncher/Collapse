@@ -50,6 +50,7 @@ namespace CollapseLauncher.Helper.LauncherApiLoader
         public HypLauncherContentApi?             LauncherGameContent         { get; protected set; }
         public HypGameInfoData?                   LauncherGameInfoField       { get; protected set; }
         public HypLauncherGetGameApi?             LauncherGetGame             { get; protected set; }
+        public HypLauncherGameConfigApi?          LauncherGameConfig          { get; protected set; }
 
         public HttpClient ApiGeneralHttpClient  { get; } = apiGeneralHttpClientFactory(presetConfig);
         public HttpClient ApiResourceHttpClient { get; } = apiResourceHttpClientFactory(presetConfig);

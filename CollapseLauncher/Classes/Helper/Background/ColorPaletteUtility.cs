@@ -4,9 +4,9 @@ using CollapseLauncher.Helper.StreamUtility;
 using CollapseLauncher.XAMLs.Theme.CustomControls;
 using ColorThiefDotNet;
 using FFmpegInteropX;
-using Hi3Helper;
 using Hi3Helper.Data;
 using Hi3Helper.EncTool.Hashes;
+using Hi3Helper.Log;
 using Hi3Helper.SentryHelper;
 using Hi3Helper.Shared.Region;
 using Hi3Helper.Win32.ManagedTools;
@@ -197,7 +197,7 @@ internal static class ColorPaletteUtility
         }
         catch (Exception ex)
         {
-            Logger.LogWriteLine($"[ColorPaletteUtility::TryGetCachedPaletteData] Failed to get cached palette data due to an error\r\n{ex}",
+            Logger.WriteLine($"[ColorPaletteUtility::TryGetCachedPaletteData] Failed to get cached palette data due to an error\r\n{ex}",
                                 LogType.Error,
                                 true);
             SentryHelper.ExceptionHandler(ex);
@@ -319,17 +319,17 @@ internal static class ColorPaletteUtility
                 header.Init();
                 ref BITMAPV5HEADER dibV5Header = ref header.TryReadAs<BITMAPV5HEADER>();
 
-                dibV5Header.V5Width       = width;
-                dibV5Header.V5Height      = height;
-                dibV5Header.V5Planes      = 1;
-                dibV5Header.V5BitCount    = 32;
-                dibV5Header.V5SizeImage   = (uint)stride;
-                dibV5Header.V5RedMask     = 0x00FF0000;
-                dibV5Header.V5GreenMask   = 0x0000FF00;
-                dibV5Header.V5BlueMask    = 0x000000FF;
-                dibV5Header.V5AlphaMask   = 0xFF000000;
-                dibV5Header.V5CSType      = 0x73524742; // 'sRGB'
-                header.File.Size          = (uint)(sizeof(BITMAPHEADER) + buffer.Length);
+                dibV5Header.V5Width     = width;
+                dibV5Header.V5Height    = height;
+                dibV5Header.V5Planes    = 1;
+                dibV5Header.V5BitCount  = 32;
+                dibV5Header.V5SizeImage = (uint)stride;
+                dibV5Header.V5RedMask   = 0x00FF0000;
+                dibV5Header.V5GreenMask = 0x0000FF00;
+                dibV5Header.V5BlueMask  = 0x000000FF;
+                dibV5Header.V5AlphaMask = 0xFF000000;
+                dibV5Header.V5CSType    = 0x73524742; // 'sRGB'
+                header.File.Size        = (uint)(sizeof(BITMAPHEADER) + buffer.Length);
 
                 FileStream stream = File.Open(tempPath, new FileStreamOptions
                 {
@@ -337,7 +337,7 @@ internal static class ColorPaletteUtility
                     Access  = FileAccess.ReadWrite,
                     Share   = FileShare.ReadWrite
                 });
-                stream.Write(in dibV5Header);
+                stream.Write(dibV5Header);
                 stream.Write(buffer);
 
                 stream.Position = 0;
@@ -346,7 +346,7 @@ internal static class ColorPaletteUtility
         }
         catch (Exception ex)
         {
-            Logger.LogWriteLine($"[ColorPaletteUtility::GetMediaFrameStream] Failed to get media frame stream\r\n{ex}",
+            Logger.WriteLine($"[ColorPaletteUtility::GetMediaFrameStream] Failed to get media frame stream\r\n{ex}",
                                 LogType.Error,
                                 true);
             SentryHelper.ExceptionHandler(ex);

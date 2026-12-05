@@ -1,7 +1,7 @@
 using CollapseLauncher.Extension;
 using CollapseLauncher.Helper.Metadata;
-using Hi3Helper;
 using Hi3Helper.EncTool;
+using Hi3Helper.Log;
 using Hi3Helper.Plugin.Core.Management;
 using Microsoft.Win32;
 using System;
@@ -88,11 +88,15 @@ namespace CollapseLauncher.Helper.LauncherApiLoader.HoYoPlay
             // 2025-05-05: As per now, the Sophon resource information requires to be fetched first.
             //             This is mandatory due to latest Genshin Impact changes which removes zip
             //             packages and also version infos.
+            //
+            // 2026-12-02: Adding support for loading HoYoPlay Game Config API Endpoint (via
+            //             LoadLauncherHypGameConfig).
             await Task.WhenAll(LoadLauncherResourceSophon(onTimeoutRoutine, token),
                                LoadLauncherResource(onTimeoutRoutine, token),
                                LoadLauncherNews(onTimeoutRoutine, token),
                                LoadLauncherGameInfo(onTimeoutRoutine, token),
-                               LoadLauncherWpfInfo(onTimeoutRoutine, token));
+                               LoadLauncherWpfInfo(onTimeoutRoutine, token),
+                               LoadLauncherHypGameConfig(onTimeoutRoutine, token));
 
             InitializeFakeVersionInfo();
             PerformDebugRoutines();
@@ -113,7 +117,7 @@ namespace CollapseLauncher.Helper.LauncherApiLoader.HoYoPlay
             string? sophonBranchUrl = sophonUrls.BranchUrl;
             if (string.IsNullOrEmpty(PresetConfig!.LauncherBizName) || string.IsNullOrEmpty(sophonBranchUrl))
             {
-                Logger.LogWriteLine("This game/region doesn't have Sophon->BranchUrl or PresetConfig->LauncherBizName property defined! This might cause the launcher inaccurately check the version if Zip download is unavailable", LogType.Warning, true);
+                Logger.WriteLine("This game/region doesn't have Sophon->BranchUrl or PresetConfig->LauncherBizName property defined! This might cause the launcher inaccurately check the version if Zip download is unavailable", LogType.Warning, true);
             }
 
             // Ensure associated
@@ -178,10 +182,15 @@ namespace CollapseLauncher.Helper.LauncherApiLoader.HoYoPlay
             HypGameInfoBranchData? branchPreloadField = gameBranchSophon.GamePreloadField;
             HypGameInfoBranchData? branchBaseField    = gameBranchSophon.GameMainField;
 
+            // Preload info only comes from the Sophon branch.
             if (branchPreloadField != null)
             {
                 gamePackage.PreDownload = new HypResourcePackageData();
                 AddFakeVersionInfo(branchPreloadField, gamePackage.PreDownload);
+            }
+            else
+            {
+                gamePackage.PreDownload = null;
             }
 
             if (branchBaseField == null)
@@ -444,6 +453,40 @@ namespace CollapseLauncher.Helper.LauncherApiLoader.HoYoPlay
 
         #endregion
 
+        #region 6. Load HoYoPlay Game Launcher Config
+
+        private Task LoadLauncherHypGameConfig(
+            ActionOnTimeOutRetry? onTimeoutRoutine,
+            CancellationToken     token)
+        {
+            const string endpointFuncFrom = "getGamePackages";
+            const string endpointFuncTo   = "getGameConfigs";
+
+            if (PresetConfig?.LauncherResourceURL is not { } borrowedApiEndpoint)
+            {
+                return Task.CompletedTask;
+            }
+
+            string replacedApiEndpoint = borrowedApiEndpoint.Replace(endpointFuncFrom, endpointFuncTo, StringComparison.OrdinalIgnoreCase);
+            ActionTimeoutTaskAwaitableCallback<HypLauncherGameConfigApi?> retryCallback =
+                innerToken => ApiResourceHttpClient
+                             .GetFromCachedJsonAsync(replacedApiEndpoint,
+                                                     HypApiJsonContext.Default.HypLauncherGameConfigApi,
+                                                     null,
+                                                     innerToken)
+                             .ConfigureAwait(false);
+
+            return retryCallback
+               .WaitForRetryAsync(ExecutionTimeout,
+                                  ExecutionTimeoutStep,
+                                  ExecutionTimeoutAttempt,
+                                  onTimeoutRoutine,
+                                  result => LauncherGameConfig = result,
+                                  token);
+        }
+
+        #endregion
+
         #region GetDeviceId override
         private static string GetDeviceId(PresetConfig preset)
         {
@@ -522,7 +565,7 @@ namespace CollapseLauncher.Helper.LauncherApiLoader.HoYoPlay
             }
             catch (Exception ex)
             {
-                Logger.LogWriteLine($"[HypApiLoader::CreateNewDeviceId] Failed to retrieve MachineGuid from registry, using a dummy GUID instead" +
+                Logger.WriteLine($"[HypApiLoader::CreateNewDeviceId] Failed to retrieve MachineGuid from registry, using a dummy GUID instead" +
                                     $"\r\n{ex}", LogType.Error, true);
                 guid = Guid.NewGuid().ToString().Replace("-", string.Empty);
             }
@@ -540,29 +583,29 @@ namespace CollapseLauncher.Helper.LauncherApiLoader.HoYoPlay
 #if DEBUG
             if (LauncherGameResourcePackage?.data?.game?.latest?.decompressed_path != null)
             {
-                Logger.LogWriteLine($"Decompressed Path: {LauncherGameResourcePackage.data.game.latest.decompressed_path}",
+                Logger.WriteLine($"Decompressed Path: {LauncherGameResourcePackage.data.game.latest.decompressed_path}",
                                     LogType.Default, true);
             }
 
             if (LauncherGameResourcePackage?.data?.game?.latest?.path != null)
             {
-                Logger.LogWriteLine($"ZIP Path: {LauncherGameResourcePackage.data.game.latest.path}", LogType.Default, true);
+                Logger.WriteLine($"ZIP Path: {LauncherGameResourcePackage.data.game.latest.path}", LogType.Default, true);
             }
 
             if (LauncherGameResourcePackage?.data?.pre_download_game?.latest?.decompressed_path != null)
             {
-                Logger.LogWriteLine($"Decompressed Path Pre-load: {LauncherGameResourcePackage.data.pre_download_game?.latest?.decompressed_path}",
+                Logger.WriteLine($"Decompressed Path Pre-load: {LauncherGameResourcePackage.data.pre_download_game?.latest?.decompressed_path}",
                                     LogType.Default, true);
             }
 
             if (LauncherGameResourcePackage?.data?.sdk?.path != null)
             {
-                Logger.LogWriteLine($"SDK found! Path: {LauncherGameResourcePackage.data.sdk.path}", LogType.Default, true);
+                Logger.WriteLine($"SDK found! Path: {LauncherGameResourcePackage.data.sdk.path}", LogType.Default, true);
             }
 
             if (LauncherGameResourcePackage?.data?.pre_download_game?.latest?.path != null)
             {
-                Logger.LogWriteLine($"ZIP Path Pre-load: {LauncherGameResourcePackage.data.pre_download_game?.latest?.path}",
+                Logger.WriteLine($"ZIP Path Pre-load: {LauncherGameResourcePackage.data.pre_download_game?.latest?.path}",
                                     LogType.Default, true);
             }
 #endif
@@ -570,7 +613,7 @@ namespace CollapseLauncher.Helper.LauncherApiLoader.HoYoPlay
 #if SIMULATEPRELOAD && !SIMULATEAPPLYPRELOAD
             if (LauncherGameResourcePackage != null && LauncherGameResourcePackage?.data?.pre_download_game == null)
             {
-                Logger.LogWriteLine("[FetchLauncherDownloadInformation] SIMULATEPRELOAD: Simulating Pre-load!");
+                Logger.WriteLine("[FetchLauncherDownloadInformation] SIMULATEPRELOAD: Simulating Pre-load!");
                 RegionResourceVersion? simDataLatest = LauncherGameResourcePackage?.data?.game?.latest?.Copy();
                 List<RegionResourceVersion>? simDataDiff = LauncherGameResourcePackage?.data?.game?.diffs?.Copy();
 
@@ -600,7 +643,7 @@ namespace CollapseLauncher.Helper.LauncherApiLoader.HoYoPlay
 #endif
 
 #if DEBUG
-            Logger.LogWriteLine("[LauncherApiBase::LoadLauncherResource] Loading game resource has been completed!",
+            Logger.WriteLine("[LauncherApiBase::LoadLauncherResource] Loading game resource has been completed!",
                                 LogType.Debug, true);
 #endif
             */

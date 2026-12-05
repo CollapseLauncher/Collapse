@@ -11,6 +11,7 @@ namespace CollapseLauncher.Helper.LauncherApiLoader.HoYoPlay;
 [JsonSerializable(typeof(HypLauncherGameResourceWpfApi))]
 [JsonSerializable(typeof(HypLauncherGetGameApi))]
 [JsonSerializable(typeof(HypLauncherSophonBranchesApi))]
+[JsonSerializable(typeof(HypLauncherGameConfigApi))]
 [JsonSourceGenerationOptions(IncludeFields = false,
                              GenerationMode = JsonSourceGenerationMode.Metadata,
                              DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault,

@@ -23,8 +23,8 @@ using CollapseLauncher.XAMLs.Theme.ContentDialog;
 using CollapseLauncher.XAMLs.Theme.CustomControls;
 using CommunityToolkit.WinUI;
 using FFmpegInteropX;
-using Hi3Helper;
 using Hi3Helper.EncTool;
+using Hi3Helper.Log;
 using Hi3Helper.Plugin.Core.Management;
 using Hi3Helper.SentryHelper;
 using Hi3Helper.Shared.ClassStruct;
@@ -60,7 +60,7 @@ using static CollapseLauncher.Dialogs.SimpleDialogs;
 using static CollapseLauncher.Helper.Image.Waifu2X;
 using static CollapseLauncher.InnerLauncherConfig;
 using static CollapseLauncher.WindowSize.WindowSize;
-using static Hi3Helper.Logger;
+using static Hi3Helper.Log.Logger;
 using static Hi3Helper.Shared.Region.LauncherConfig;
 using CollapseUIExt = CollapseLauncher.Extension.UIElementExtensions;
 // ReSharper disable AsyncVoidMethod
@@ -225,6 +225,85 @@ namespace CollapseLauncher.Pages
             }
         }
 
+        private List<TextBlock> ImageBackgroundPixelFormatSelectionItems
+        {
+            get
+            {
+                if (field != null) return field;
+
+                List<TextBlock> list = [];
+                foreach (ImageBackgroundPixelFormat mode in Enum.GetValues<ImageBackgroundPixelFormat>())
+                {
+                    TextBlock textBlock = new() { Tag = mode };
+                    textBlock.BindProperty(TextBlock.TextProperty,
+                                           Locale.Current,
+                                           "Lang._DictKvpImageBackgroundPixelFormat",
+                                           StaticConverter<ObjectToLocaleKvpConverter>.Shared,
+                                           bindingMode: BindingMode.OneWay,
+                                           converterParameter: mode);
+
+                    textBlock.BindTooltipToLocale(Locale.Current,
+                                                  "Lang._DictKvpImageBackgroundPixelFormatTooltip",
+                                                  converter: StaticConverter<ObjectToLocaleKvpConverter>.Shared,
+                                                  converterParameter: mode);
+
+                    list.Add(textBlock);
+                }
+
+                return field = list;
+            }
+        }
+
+        private List<StackPanel> ImageBackgroundPixelFormatHelpItems
+        {
+            get
+            {
+                if (field != null) return field;
+
+                List<StackPanel> list = [];
+                foreach (ImageBackgroundPixelFormat mode in Enum.GetValues<ImageBackgroundPixelFormat>())
+                {
+                    StackPanel stackPanel = new()
+                    {
+                        Orientation = Orientation.Vertical,
+                        Margin      = new Thickness(0, 8, 0, 8),
+                        Spacing     = 4,
+                        MaxWidth    = 420
+                    };
+
+                    TextBlock textBlockHeader = stackPanel.AddElementToStackPanel(new TextBlock
+                    {
+                        Style        = CollapseUIExt.GetApplicationResource<Style>("BodyLargeStrongTextBlockStyle"),
+                        TextWrapping = TextWrapping.Wrap,
+                        FontSize     = 14
+                    });
+
+                    TextBlock textBlockContent = stackPanel.AddElementToStackPanel(new TextBlock
+                    {
+                        TextWrapping = TextWrapping.Wrap
+                    });
+
+                    textBlockHeader.BindProperty(TextBlock.TextProperty,
+                                                 Locale.Current,
+                                                 "Lang._DictKvpImageBackgroundPixelFormat",
+                                                 StaticConverter<ObjectToLocaleKvpConverter>.Shared,
+                                                 bindingMode: BindingMode.OneWay,
+                                                 converterParameter: mode);
+
+                    textBlockContent.BindProperty(TextBlock.TextProperty,
+                                                  Locale.Current,
+                                                  "Lang._DictKvpImageBackgroundPixelFormatTooltip",
+                                                  StaticConverter<ObjectToLocaleKvpConverter>.Shared,
+                                                  bindingMode: BindingMode.OneWay,
+                                                  converterParameter: mode);
+
+                    list.Add(stackPanel);
+                }
+
+                return field = list;
+            }
+        }
+
         private Dictionary<string, PluginInfo> PluginInstances => PluginManager.PluginInstances;
 
         private bool IsPreviewBuild => IsPreview;
@@ -238,6 +317,8 @@ namespace CollapseLauncher.Pages
         #region Settings Page Handler
         public SettingsPage()
         {
+            InitializeComponent();
+
             // This is a waste of memory because it initalizes the list even if DEBUG is not defined.
             _dialogMethods    = [];
             DialogMethodNames = [];
@@ -258,9 +339,6 @@ namespace CollapseLauncher.Pages
             if (DialogMethodNames.Count > 0)
                 SelectedDialogMethodName = DialogMethodNames[0];
 #endif
-
-            Loaded += SettingsPage_Loaded;
-            InitializeComponent();
 
 #if DEBUG
             AboutDebugFlagIndicator.Visibility = Visibility.Visible;
@@ -321,13 +399,7 @@ namespace CollapseLauncher.Pages
 #if !ENABLEUSERFEEDBACK
             ShareYourFeedbackButton.Visibility = Visibility.Collapsed;
 #endif
-        }
-
-        private void SettingsPage_Loaded(object sender, RoutedEventArgs e)
-        {
-            ImageBackgroundManager.Shared.IsBackgroundElevated = true;
-            ImageBackgroundManager.Shared.ForegroundOpacity    = 0d;
-            ImageBackgroundManager.Shared.SmokeOpacity         = 1d;
+            InitializeSettingsSearch();
         }
 
         private static string GitVersionIndicator_Builder()
@@ -353,7 +425,9 @@ namespace CollapseLauncher.Pages
         
         private void Page_Loaded(object sender, RoutedEventArgs e)
         {
-            InitializeSettingsSearch();
+            ImageBackgroundManager.Shared.IsBackgroundElevated = true;
+            ImageBackgroundManager.Shared.ForegroundOpacity    = 0d;
+            ImageBackgroundManager.Shared.SmokeOpacity         = 1d;
 
 #if !DISABLEDISCORD
             AppDiscordPresence.SetActivity(DiscordActivityType.AppSettings);
@@ -406,7 +480,7 @@ namespace CollapseLauncher.Pages
                     {
                         string msg = $"An error occurred while attempting to clear metadata folder. Exception stacktrace below:\r\n{ex}";
                         ErrorSender.SendException(ex);
-                        LogWriteLine(msg, LogType.Error, true);
+                        Logger.WriteLine(msg, LogType.Error, true);
                     }
                     break;
                 // ReSharper disable once RedundantEmptySwitchSection
@@ -446,7 +520,7 @@ namespace CollapseLauncher.Pages
             {
                 string msg = $"An error occurred while attempting to clear image folder. Exception stacktrace below:\r\n{ex}";
                 ErrorSender.SendException(ex);
-                LogWriteLine(msg, LogType.Error, true);
+                Logger.WriteLine(msg, LogType.Error, true);
             }
             finally
             {
@@ -505,7 +579,7 @@ namespace CollapseLauncher.Pages
                                     + installationTargetPath.Replace('\\', '/')
                                     + $"\" --channel {channelName}";
 
-            Console.WriteLine(updateArgument);
+            WriteLine(updateArgument, LogType.Debug, true);
             try
             {
                 new Process
@@ -627,7 +701,7 @@ namespace CollapseLauncher.Pages
 
             if (userFeedbackResult == null)
             {
-                LogWriteLine("User feedback dialog cancelled!");
+                Logger.WriteLine("User feedback dialog cancelled!");
                 return;
             }
 
@@ -641,7 +715,7 @@ namespace CollapseLauncher.Pages
             
             if (parsedFeedback == null)
             {
-                LogWriteLine("Feedback result failed to be parsed! Feedback not sent.", LogType.Error, true);
+                Logger.WriteLine("Feedback result failed to be parsed! Feedback not sent.", LogType.Error, true);
                 LoadingMessageHelper.SetMessage(feedbackLoadingTitle, Locale.Current.Lang?._Misc?.FeedbackSendFailure);
                 await Task.Delay(1000);
                 LoadingMessageHelper.HideLoadingFrame();
@@ -1038,7 +1112,7 @@ namespace CollapseLauncher.Pages
                         SetAndSaveConfigValue("GameLaunchedBehavior", "Nothing");
                         break;
                     default:
-                        LogWriteLine("Invalid GameLaunchedBehavior selection! Reverting to default 'Minimize'", LogType.Error, true);
+                        Logger.WriteLine("Invalid GameLaunchedBehavior selection! Reverting to default 'Minimize'", LogType.Error, true);
                         SetAndSaveConfigValue("GameLaunchedBehavior", "Minimize");
                         break;
                 }
@@ -1840,7 +1914,7 @@ namespace CollapseLauncher.Pages
             if (!string.IsNullOrEmpty(key) && t.IsElementVisible())
                 _settingsControls.TryAdd(key, t);
         #if DEBUG
-            LogWriteLine($"Got type {t.GetType()} with key {key}", LogType.Debug);
+            Logger.WriteLine($"Got type {t.GetType()} with key {key}", LogType.Debug);
         #endif
         }
 
@@ -1891,7 +1965,7 @@ namespace CollapseLauncher.Pages
 
                 _settingsControls.TryAdd(key, t);
             #if DEBUG
-                LogWriteLine($"Got type {t.GetType()} with key {key}", LogType.Debug);
+                Logger.WriteLine($"Got type {t.GetType()} with key {key}", LogType.Debug);
             #endif
                 break;
             }
@@ -1980,7 +2054,7 @@ namespace CollapseLauncher.Pages
                 }
                 
             #if DEBUG
-                LogWriteLine($"For {query}, found key {key} with type {control.GetType()}", LogType.Debug);
+                Logger.WriteLine($"For {query}, found key {key} with type {control.GetType()}", LogType.Debug);
             #endif
 
                 if (control is TextBlock textBlock)
@@ -2155,13 +2229,13 @@ namespace CollapseLauncher.Pages
                 MethodInfo? method = _dialogMethods.FirstOrDefault(m => m.Name == SelectedDialogMethodName);
                 if (method == null)
                 {
-                    LogWriteLine("[DBG-DialogSpawner] No method found.", LogType.Debug);
+                    Logger.WriteLine("[DBG-DialogSpawner] No method found.", LogType.Debug);
                     return;
                 }
 
-                LogWriteLine($"[DBG-DialogSpawner] Invoking method: {method.Name}",              LogType.Debug);
-                LogWriteLine($"[DBG-DialogSpawner] Parameters: {method.GetParameters().Length}", LogType.Debug);
-                LogWriteLine($"[DBG-DialogSpawner] Return type: {method.ReturnType}",            LogType.Debug);
+                Logger.WriteLine($"[DBG-DialogSpawner] Invoking method: {method.Name}",              LogType.Debug);
+                Logger.WriteLine($"[DBG-DialogSpawner] Parameters: {method.GetParameters().Length}", LogType.Debug);
+                Logger.WriteLine($"[DBG-DialogSpawner] Return type: {method.ReturnType}",            LogType.Debug);
 
                 ParameterInfo[] parameters = method.GetParameters();
                 object[]? parameterValues = null;
@@ -2170,11 +2244,11 @@ namespace CollapseLauncher.Pages
                     parameterValues = await ShowDebugParameterInputDialog(method);
                     if (parameterValues == null)
                     {
-                        LogWriteLine("[DBG-DialogSpawner] Parameter input dialog was cancelled.", LogType.Warning);
+                        Logger.WriteLine("[DBG-DialogSpawner] Parameter input dialog was cancelled.", LogType.Warning);
                         return;
                     }
                 }
-                LogWriteLine("[DBG-DialogSpawner] Invoking method with parameters: " + 
+                Logger.WriteLine("[DBG-DialogSpawner] Invoking method with parameters: " + 
                              (parameterValues != null ? string.Join(", ", parameterValues) : "None"), LogType.Debug);
                 object? result = method.Invoke(null, parameterValues);
                 if (result is Task<ContentDialogResult> task)
@@ -2183,12 +2257,12 @@ namespace CollapseLauncher.Pages
                 }
                 else
                 {
-                    LogWriteLine("[DBG-DialogSpawner] Method did not return a ContentDialogResult task.", LogType.Warning);
+                    Logger.WriteLine("[DBG-DialogSpawner] Method did not return a ContentDialogResult task.", LogType.Warning);
                 }
             }
             catch (Exception ex)
             {
-                LogWriteLine("[DBG-DialogSpawner] Exception: " + ex, LogType.Error);
+                Logger.WriteLine("[DBG-DialogSpawner] Exception: " + ex, LogType.Error);
                 await SpawnDialog(
                                   "Error",
                                   ex.ToString(),
@@ -2297,7 +2371,7 @@ namespace CollapseLauncher.Pages
             }
             catch (Exception ex)
             {
-                LogWriteLine($"Failed to copy loaded plugin information: {ex}", LogType.Error, true);
+                Logger.WriteLine($"Failed to copy loaded plugin information: {ex}", LogType.Error, true);
                 SentryHelper.ExceptionHandler(ex);
             }
         }
@@ -2348,7 +2422,7 @@ namespace CollapseLauncher.Pages
             }
             catch (Exception ex)
             {
-                LogWriteLine($"Cannot clear CDN cache!\r\n{ex}", LogType.Error, true);
+                Logger.WriteLine($"Cannot clear CDN cache!\r\n{ex}", LogType.Error, true);
             }
             finally
             {

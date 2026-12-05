@@ -5,7 +5,7 @@ using CollapseLauncher.Helper.Metadata;
 using CollapseLauncher.Pages;
 using CollapseLauncher.Statics;
 using CommunityToolkit.WinUI;
-using Hi3Helper;
+using Hi3Helper.Log;
 using Hi3Helper.SentryHelper;
 using Hi3Helper.Shared.Region;
 using Hi3Helper.Win32.WinRT.WindowsStream;
@@ -99,19 +99,20 @@ namespace CollapseLauncher.XAMLs.Theme.ContentDialog
             try
             {
                 GamePresetProperty currentGameProperty = GamePropertyVault.GetCurrentGameProperty();
-                GameNameType gameNameType        = currentGameProperty.GamePreset.GameType;
+                GameNameType       gameNameType        = currentGameProperty.GamePreset.GameType;
                 relFilePath = gameNameType switch
                                      {
                                          GameNameType.Zenless => @"Assets\\Images\\GamePoster\\headerposter_zzz.png",
                                          GameNameType.Honkai => @"Assets\\Images\\GamePoster\\headerposter_honkai.png",
                                          GameNameType.StarRail => @"Assets\\Images\\GamePoster\\headerposter_starrail.png",
+                                         GameNameType.PetitPlanet => @"Assets\\Images\\GamePoster\\headerposter_planet.png",
                                          _ => @"Assets\\Images\\GamePoster\\headerposter_genshin.png"
                                      };
             }
             catch (Exception ex)
             {
                 SentryHelper.ExceptionHandler(ex);
-                Logger.LogWriteLine($"[UserFeedbackDialog::OnApplyTemplate] Failed to grab game type! Returning default game header..." +
+                Logger.WriteLine($"[UserFeedbackDialog::OnApplyTemplate] Failed to grab game type! Returning default game header..." +
                                     $"\r\n{ex}", LogType.Error, true);
             }
             // Get the title image background and load it.

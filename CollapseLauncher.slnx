@@ -53,6 +53,9 @@
   <Project Path="Hi3Helper.LocaleSourceGen/Hi3Helper.LocaleSourceGen.csproj">
     <Platform Project="x64" />
   </Project>
+  <Project Path="Hi3Helper.Log/Hi3Helper.Log.csproj">
+    <BuildType Solution="Publish|*" Project="Release" />
+  </Project>
   <Project Path="Hi3Helper.MagicScaler.LibheifCL/Hi3Helper.MagicScaler.LibheifCL.csproj">
     <BuildType Solution="Publish|*" Project="Release" />
     <Platform Project="x64" />
@@ -96,11 +99,5 @@
   <Project Path="SevenZipExtractor/SevenZipExtractor/SevenZipExtractor.csproj">
     <BuildType Solution="Publish|*" Project="Release" />
     <Platform Project="x64" />
-  </Project>
-  <Project Path="TLFixer/TLFixer.csproj" Id="5b59dd8f-24ee-4bec-91db-1e95b51f46a7">
-    <BuildType Solution="Publish|*" Project="Release" />
-    <Platform Project="x64" />
-    <Build Solution="Publish|*" Project="false" />
-    <Build Solution="Release|*" Project="false" />
   </Project>
 </Solution>
