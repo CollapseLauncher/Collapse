@@ -1,5 +1,7 @@
 ﻿using Hi3Helper.Log;
+using Hi3Helper.Plugin.Core.Management;
 using Hi3Helper.SentryHelper;
+using Hi3Helper.Shared.Region;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
@@ -27,6 +29,13 @@ internal static partial class MetadataHelper
         {
             foreach (Stamp stamp in sourceList.Where(x => x.MetadataType == type && x.MetadataInclude))
             {
+                // Skip if required minimum version not met.
+                if (stamp.MinimumVersionRequired != GameVersion.Empty &&
+                    LauncherConfig.AppCurrentVersion < stamp.MinimumVersionRequired)
+                {
+                    continue;
+                }
+
                 string key = stamp.ToString();
                 if (dict.TryAdd(key, stamp)) continue;
 
