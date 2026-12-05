@@ -1485,7 +1485,7 @@
     "UpdateHeader4": "Tốc độ:",
     "UpdateHeader5PlaceHolder": "Đang tải xuống cập nhật [- / -]:",
 
-    "UpdateForcedHeader": "The launcher will be forcibly updated due to urgent fixes required to maintain functionality.",
+    "UpdateForcedHeader": "Launcher bắt buộc phải cập nhật do có những thay đổi khẩn cấp để đảm bảo launcher hoạt động ổn định.",
 
     "UpdateStatus1": "Đang kiểm tra cập nhật:",
     "UpdateMessage1": "Đang kết nối với kho lưu trữ cập nhật...",
