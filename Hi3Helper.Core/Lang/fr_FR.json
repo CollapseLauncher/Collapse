@@ -858,10 +858,10 @@
     "ListViewFooterWarning1": "Vous devez redémarrer le launcher pour appliquer les changements !",
     "ListViewFooterRestartButton": "Redémarrer le launcher",
 
-    "RightPanelImportTitle1": "Click to Browse or drop a",
+    "RightPanelImportTitle1": "Importer le",
     "RightPanelImportTitle2": "ou le",
     "RightPanelImportTitle3": "",
-    "RightPanelImportTitle4": "Drop plugin files anywhere in this panel",
+    "RightPanelImportTitle4": "Cliquez ici pour procéder à l'installation !",
 
     "Error_NoPluginImported": "No plugin has been imported due to following error:",
     "Error_AccessDeniedPluginInstall": "Permission was denied while reading or installing the plugin.",
@@ -1485,7 +1485,7 @@
     "UpdateHeader4": "Vitesse :",
     "UpdateHeader5PlaceHolder": "Téléchargement de la mise à jour  [- / -] :",
 
-    "UpdateForcedHeader": "The launcher will be forcibly updated due to urgent fixes required to maintain functionality.",
+    "UpdateForcedHeader": "Le launcher va se mettre à jour de force en raison de changements urgents afin de garantir son bon fonctionnement.",
 
     "UpdateStatus1": "Obtention de la mise à jour",
     "UpdateMessage1": "Connexion au dépôt de mise à jour…",
