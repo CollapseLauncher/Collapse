@@ -562,8 +562,16 @@
 
     "ImageBackground": "Ajustes Imagen de Fondo",
     "VideoBackground": "Ajustes Video de Fondo",
+    "VideoBackground_RendererTitle": "Video Background Renderer Settings",
+    "VideoBackground_RendererUseAsyncSwapChain": "Use Asynchronous Direct3D Swap-Chain Renderer",
+    "VideoBackground_RendererUseAsyncSwapChainTooltip1": "Swap-Chain works by swapping the rendering buffer while the frame is being drawn, and then displaying the drawn frames directly to your screen.",
+    "VideoBackground_RendererUseAsyncSwapChainTooltip2": "This renderer can be run without bothering the UI-thread and thus greatly reducing stutters and frame skips while navigating the UI.",
+    "VideoBackground_RendererUseAsyncSwapChainTooltip3": "However, if you enable this renderer with",
+    "VideoBackground_RendererUseAsyncSwapChainTooltip4": "option still enabled, some XAML-composite effects (like Acrylic-blur) might not work as expected.",
+    "VideoBackground_RendererSwapChainPixelFormat": "Direct3D Swap-Chain Pixel Format",
     "VideoBackground_IsEnableAudio": "Permitir Audio",
     "VideoBackground_IsEnableAcrylicBackground": "Usar Efecto de Desenfoque al usar un Video de Fondo",
+    "VideoBackground_ForceStaticImageOverVideoBackground": "Force Static Image over Dynamic Background",
     "VideoBackground_AudioVolume": "Volumen de Audio",
     "VideoBackground_UseFFmpeg": "Usar FFmpeg para la decodificación de vídeo",
     "VideoBackground_FFmpegVideoDecodingMethod": "Modo Decodificación de FFmpeg",
@@ -1477,7 +1485,7 @@
     "UpdateHeader4": "Velocidad:",
     "UpdateHeader5PlaceHolder": "Descargando Actualización [- / -]:",
 
-    "UpdateForcedHeader": "El launcher será actualizado forzosamente debido a cambios urgentes para asegurar el funcionamiento correcto ",
+    "UpdateForcedHeader": "The launcher will be forcibly updated due to urgent fixes required to maintain functionality.",
 
     "UpdateStatus1": "Obteniendo Actualización:",
     "UpdateMessage1": "Conectándose al Repositorio de Actualizaciones...",
@@ -1797,7 +1805,11 @@
     "Honkai Impact 3rd": "Honkai Impact 3rd",
     "Genshin Impact": "Genshin Impact",
     "Honkai: Star Rail": "Honkai: Star Rail",
-    "Zenless Zone Zero": "Zenless Zone Zero"
+    "Zenless Zone Zero": "Zenless Zone Zero",
+    "Petit Planet": "Petit Planet",
+    "Honkai: Nexus Anima": "Honkai: Nexus Anima",
+    "Varsapura": "Varsapura",
+    "Nodusfall": "Nodusfall"
   },
 
   "_GameClientRegions": {
@@ -1836,6 +1848,18 @@
     "AutomaticSystemDecoder": "Similar al Automático pero FFmpeg utilizará el decodificador integrado del sistema, si está disponible",
     "ForceSystemDecoder": "FFmpeg forzara el uso del decodificador integrado del sistema en lugar de los disponibles en la biblioteca de FFmpeg. Es posible que tengas que instalar los códecs adicionales de Windows Media Foundation para reproducir el vídeo si el decodificador no está disponible; de lo contrario, la reproducción puede no funcionar correctamente.",
     "ForceFFmpegSoftwareDecoder": "Similar al Automático, pero FFmpeg forzara el uso del decodificador basado en software en lugar de los acelerados por hardware."
+  },
+
+  "_DictKvpImageBackgroundPixelFormat": {
+    "RGBA32_Float": "RGB+Alpha Channel (32-bit Float)",
+    "RGBA16_Float": "RGB+Alpha Channel (16-bit Float)",
+    "BGRA8_UInt": "BGR+Alpha Channel (8-bit Unsigned Integer)"
+  },
+
+  "_DictKvpImageBackgroundPixelFormatTooltip": {
+    "RGBA32_Float": "Uses Red-Green-Blue + Alpha Pixel Order with 32-bit floating-point precision and capable to display both SDR and HDR video. However, this mode might be unsupported on most graphics cards.",
+    "RGBA16_Float": "Uses Red-Green-Blue + Alpha Pixel Order with 16-bit floating-point precision and capable to display both SDR and HDR video.",
+    "BGRA8_UInt": "Uses Blue-Green-Red + Alpha Pixel Order with 8-bit Unsigned Integer precision and can only be used to display SDR video."
   },
 
   "_OOBEAgreementMenu": {
