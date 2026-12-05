@@ -113,7 +113,7 @@
     "Initializing": "Đang khởi tạo",
     "LoadingLauncherMetadata": "Đang tải metadata launcher",
     "LoadingGameConfiguration": "Đang tải dữ liệu thiết lập game",
-    "LoadingBackgroundImage": "Loading Background Image"
+    "LoadingBackgroundImage": "Đang tải hình nền"
   },
 
   "_HomePage": {
@@ -140,13 +140,13 @@
     "PauseCancelDownloadBtn": "Tạm dừng/Hủy",
     "PauseCancelBtn": "Tạm dừng/Hủy",
     "DownloadBtn": "Tải game",
-    "StartGameTooltip": "Start Game: v{0}",
-    "InstallGameTooltip": "Install Game: v{0}",
-    "UpdateGameTooltip": "Update Game: v{0} -> v{1}",
-    "InstallSdkTooltip": "Install SDK: v{0}",
-    "UpdateSdkUpdateTooltip": "Update SDK: v{0} -> v{1}",
-    "InstallPluginTooltip": "Install Plugin: {0} v{1}",
-    "UpdatePluginTooltip": "Update Plugin: {0} v{1} -> v{2}",
+    "StartGameTooltip": "Khởi động game: v{0}",
+    "InstallGameTooltip": "Cài đặt game: v{0}",
+    "UpdateGameTooltip": "Cập nhật game: v{0} -> v{1}",
+    "InstallSdkTooltip": "Cài đặt SDK: v{0}",
+    "UpdateSdkUpdateTooltip": "Cập nhật SDK: v{0} -> v{1}",
+    "InstallPluginTooltip": "Cài đặt plugin: {0} v{1}",
+    "UpdatePluginTooltip": "Cập nhật plugin: {0} v{1} -> v{2}",
 
     "GameStatusPlaceholderComingSoonBtn": "Sắp ra mắt",
     "GameStatusPlaceholderPreRegisterBtn": "Đăng ký trước ngay!",
@@ -230,31 +230,31 @@
     "InstallFolderRootTitle": "Phát hiện đường dẫn gốc!",
     "InstallFolderRootSubtitle": "Không thể cài game vào đường dẫn gốc của ổ đĩa (C:\\, D:\\)! Vui lòng tạo thư mục mới và thử lại.",
 
-    "BgContextMenu_SaveCurrentBgText": "Save Current Image Files",
-    "BgContextMenu_SaveCurrentBgTooltip": "Save the files of both current overlay (if available) and background image/video layer.",
-    "BgContextMenu_SaveAllBgText": "Save All Images Files",
-    "BgContextMenu_SaveAllBgTooltip": "Save all available background files of both overlay (if available) and background image/video layer.",
-    "BgContextMenu_CopyFrameToClipboardParentText": "Copy Current Frame to Clipboard",
-    "BgContextMenu_CopyFrameToClipboardOverlayText": "Copy Overlay Frame Only",
-    "BgContextMenu_CopyFrameToClipboardOverlayTooltip": "Copy only the overlay layer bitmap frame into clipboard.",
-    "BgContextMenu_CopyFrameToClipboardBackgroundText": "Copy Background Frame Only",
-    "BgContextMenu_CopyFrameToClipboardBackgroundTooltip": "Copy only the background layer bitmap frame into clipboard.",
-    "BgContextMenu_CopyFrameToClipboardMergedText": "Copy Merged",
-    "BgContextMenu_CopyFrameToClipboardMergedTooltip": "Merge and copy both overlay and background layer bitmap frame into clipboard.",
-    "BgContextMenu_CopyUrlToClipboardParentText": "Copy URL/Path to Clipboard",
-    "BgContextMenu_CopyUrlToClipboardOverlayText": "Copy Overlay URL/Path",
-    "BgContextMenu_CopyUrlToClipboardOverlayTooltip": "Copy only the URL/Path of the overlay layer.",
-    "BgContextMenu_CopyUrlToClipboardBackgroundText": "Copy Background URL/Path",
-    "BgContextMenu_CopyUrlToClipboardBackgroundTooltip": "Copy only the URL/Path of the background layer.",
-    "BgContextMenu_EnableAudioText": "Enable Audio on Video",
-    "BgContextMenu_EnableAudioTooltip": "Enables audio while playing video background.",
-    "BgContextMenu_KeepPlayVideoOnUnfocusText": "Keep Play Video When Unfocused",
-    "BgContextMenu_KeepPlayVideoOnUnfocusTooltip": "Keep play video background with muted audio even if the window is unfocused. When disabled, the video background will be completely paused.",
-    "BgContextMenu_EnableParallaxText": "Enable Parallax Effect",
-    "BgContextMenu_EnableParallaxTooltip": "Enables parallax effect on background while hovering around launcher area.",
-    "BgContextMenu_ParallaxPixelShiftParentText": "Parallax Pixels Shift",
-    "BgContextMenu_ParallaxPixelShiftCustomText": "Custom",
-    "BgContextMenu_ParallaxPixelShiftCustomTooltip": "Sets the custom amount of pixels to be shifted.",
+    "BgContextMenu_SaveCurrentBgText": "Lưu các tệp ảnh đang hiển thị",
+    "BgContextMenu_SaveCurrentBgTooltip": "Lưu tệp của cả lớp overlay (nếu có) và lớp video/ảnh nền đang hiển thị.",
+    "BgContextMenu_SaveAllBgText": "Lưu toàn bộ tệp ảnh",
+    "BgContextMenu_SaveAllBgTooltip": "Lưu tất cả hình nền sẵn có, bao gồm cả lớp overlay (nếu có) và lớp video/ảnh nền.",
+    "BgContextMenu_CopyFrameToClipboardParentText": "Sao chép khung hình hiện tại vào bộ nhớ tạm",
+    "BgContextMenu_CopyFrameToClipboardOverlayText": "Chỉ sao chép lớp overlay",
+    "BgContextMenu_CopyFrameToClipboardOverlayTooltip": "Chỉ sao chép khung hình bitmap của lớp overlay vào bộ nhớ tạm",
+    "BgContextMenu_CopyFrameToClipboardBackgroundText": "Chỉ sao chép khung hình của lớp nền",
+    "BgContextMenu_CopyFrameToClipboardBackgroundTooltip": "Chỉ sao chép khung hình bitmap của lớp nền vào bộ nhớ tạm.",
+    "BgContextMenu_CopyFrameToClipboardMergedText": "Sao chép các lớp như một ảnh",
+    "BgContextMenu_CopyFrameToClipboardMergedTooltip": "Gộp và sao chép khung hình bitmap của cả lớp overlay và lớp nền vào bộ nhớ tạm.",
+    "BgContextMenu_CopyUrlToClipboardParentText": "Sao chép URL/đường dẫn vào bộ nhớ tạm",
+    "BgContextMenu_CopyUrlToClipboardOverlayText": "Sao chép URL/đường dẫn overlay",
+    "BgContextMenu_CopyUrlToClipboardOverlayTooltip": "Chỉ sao chép URL/đường dẫn của lớp overlay.",
+    "BgContextMenu_CopyUrlToClipboardBackgroundText": "Sao chép URL/đường dẫn lớp nền",
+    "BgContextMenu_CopyUrlToClipboardBackgroundTooltip": "Chỉ sao chép URL/đường dẫn của lớp ảnh/video nền.",
+    "BgContextMenu_EnableAudioText": "Bật âm thanh video",
+    "BgContextMenu_EnableAudioTooltip": "Bật tiếng video nền khi nó đang phát.",
+    "BgContextMenu_KeepPlayVideoOnUnfocusText": "Tiếp tục phát video khi cửa sổ này dưới nền",
+    "BgContextMenu_KeepPlayVideoOnUnfocusTooltip": "Tiếp tục phát video và tắt âm ngay cả khi cửa sổ launcher ở dưới nền. Nếu bỏ chọn thì khi đó video nền sẽ tạm dừng hoàn toàn.",
+    "BgContextMenu_EnableParallaxText": "Bật hiệu ứng parallax",
+    "BgContextMenu_EnableParallaxTooltip": "Bật hiệu ứng parallax cho ảnh nền khi di chuột trong khu vực launcher.",
+    "BgContextMenu_ParallaxPixelShiftParentText": "Độ dịch chuyển parallax (pixel)",
+    "BgContextMenu_ParallaxPixelShiftCustomText": "Tùy chọn",
+    "BgContextMenu_ParallaxPixelShiftCustomTooltip": "Tự đặt số lượng pixel dịch chuyển.",
     "BgContextMenu_FolderSelectSaveCurrentBg": "Save current background to a folder",
     "BgContextMenu_FolderSelectSaveAllBg": "Save all available backgrounds to a folder"
   },
@@ -435,6 +435,19 @@
     "RegImportTitle": "Nhập",
     "RegImportTooltip": "Nhập khóa registry từ một tệp registry Collapse",
 
+    "DBImportExport": "Upload/Restore to DB",
+    "DBImportExportTooltip": "Restore/Upload Game Settings from/to Database",
+    "DBUploadTitle": "Upload",
+    "DBUploadTooltip": "Upload Game Settings registry to Database set in App Settings",
+    "DBRestoreTitle": "Restore",
+    "DBRestoreTooltip": "Restore Game Settings data to Database set in App Settings",
+
+    "SettingsDBExported": "Settings data has been uploaded!",
+    "SettingsDBExportTitle": "Upload Settings data to Database",
+    "SettingsDBImported": "Settings data has been imported from DB! (A launcher restart is required to apply the imported changes)",
+    "SettingsDBNotSetup": "Database function is not yet enabled. Check app settings!",
+    "SettingsDBNotInitialized": "Database subsystem is not initialized or has failed, check logs/console!",
+
     "OverlayNotInstalledTitle": "Bạn không thể dùng tính năng này tại cụm máy chủ đang chọn do chưa cài đặt hoặc cần cập nhật!",
     "OverlayNotInstalledSubtitle": "Vui lòng tải/cập nhật game trước ở trang khởi động game tương ứng!",
     "OverlayGameRunningTitle": "Game vẫn đang chạy!",
@@ -549,19 +562,27 @@
 
     "ImageBackground": "Cài đặt ảnh nền",
     "VideoBackground": "Cài đặt video nền",
+    "VideoBackground_RendererTitle": "Video Background Renderer Settings",
+    "VideoBackground_RendererUseAsyncSwapChain": "Use Asynchronous Direct3D Swap-Chain Renderer",
+    "VideoBackground_RendererUseAsyncSwapChainTooltip1": "Swap-Chain works by swapping the rendering buffer while the frame is being drawn, and then displaying the drawn frames directly to your screen.",
+    "VideoBackground_RendererUseAsyncSwapChainTooltip2": "This renderer can be run without bothering the UI-thread and thus greatly reducing stutters and frame skips while navigating the UI.",
+    "VideoBackground_RendererUseAsyncSwapChainTooltip3": "However, if you enable this renderer with",
+    "VideoBackground_RendererUseAsyncSwapChainTooltip4": "option still enabled, some XAML-composite effects (like Acrylic-blur) might not work as expected.",
+    "VideoBackground_RendererSwapChainPixelFormat": "Direct3D Swap-Chain Pixel Format",
     "VideoBackground_IsEnableAudio": "Bật âm thanh",
     "VideoBackground_IsEnableAcrylicBackground": "Bật hiệu ứng acrylic khi dùng video nền",
+    "VideoBackground_ForceStaticImageOverVideoBackground": "Force Static Image over Dynamic Background",
     "VideoBackground_AudioVolume": "Âm lượng",
-    "VideoBackground_UseFFmpeg": "Use FFmpeg for Video Decoding",
-    "VideoBackground_FFmpegVideoDecodingMethod": "FFmpeg Decoding Mode",
-    "VideoBackground_FFmpegInstallStatus": "Install Status:",
-    "VideoBackground_FFmpegInstallStatus_Installed": "Installed",
-    "VideoBackground_FFmpegInstallStatus_NotInstalled": "Not Installed",
-    "VideoBackground_FFmpegInstallBtn_InstallationWizard": "Start New Install or Locate Wizard",
-    "VideoBackground_FFmpegInstallNote": "Note",
-    "VideoBackground_FFmpegInstallNoteContent": "Collapse Launcher only supports FFmpeg 8.x build. Other builds of FFmpeg aren't currently supported!",
-    "VideoBackground_FFmpegInstallLockedTitle": "Changing FFmpeg Installation is Locked",
-    "VideoBackground_FFmpegInstallLockedContent": "FFmpeg is currently being used for decoding your background. To change your existing installation, please disable the \"Use FFmpeg for Video Decoding\" feature first, then restart your launcher and come back to this setting.",
+    "VideoBackground_UseFFmpeg": "Dùng FFmpeg để giải mã video",
+    "VideoBackground_FFmpegVideoDecodingMethod": "Chế độ giải mã FFmpeg",
+    "VideoBackground_FFmpegInstallStatus": "Trạng thái cài đặt:",
+    "VideoBackground_FFmpegInstallStatus_Installed": "Đã cài đặt",
+    "VideoBackground_FFmpegInstallStatus_NotInstalled": "Chưa cài đặt",
+    "VideoBackground_FFmpegInstallBtn_InstallationWizard": "Bắt đầu bản cài mới hoặc định vị thư mục",
+    "VideoBackground_FFmpegInstallNote": "Ghi chú",
+    "VideoBackground_FFmpegInstallNoteContent": "Collapse Launcher chỉ hỗ trợ FFmpeg phiên bản 8.x. Các phiên bản FFmpeg khác hiện không được hỗ trợ!",
+    "VideoBackground_FFmpegInstallLockedTitle": "Hiện không được phép thay đổi bản cài đặt FFmpeg",
+    "VideoBackground_FFmpegInstallLockedContent": "Hiện FFmpeg đang được sử dụng để giải mã hình nền của bạn. Để thay đổi bản cài đặt đang dùng, đầu tiên hãy tắt tính năng \"Dùng FFmpeg để giải mã video\" trước, sau đó khởi động lại launcher và quay lại cài đặt này.",
 
     "Update": "Cập nhật",
     "Update_CurVer": "Phiên bản hiện tại:",
@@ -600,8 +621,8 @@
     "About_FFmpegCopyright1": "Phần mềm này sử dụng mã nguồn của ",
     "About_FFmpegCopyright2": ", phát hành với giấy phép ",
     "About_FFmpegCopyright3": " và ",
-    "About_FFmpegCopyright4": " as a wrapper under the ",
-    "About_FFmpegCopyright5": " license.",
+    "About_FFmpegCopyright4": " làm wrapper dưới giấy phép ",
+    "About_FFmpegCopyright5": ".",
     "About_FFmpegDonate": "Ủng hộ dự án FFmpeg",
 
     "Disclaimer": "Trách nhiệm và pháp lý",
@@ -708,7 +729,7 @@
     "FileDownloadSettings_SpeedLimitHelp1": "Mặc định:",
     "FileDownloadSettings_SpeedLimitHelp2": "Khoảng giới hạn có thể nhập:",
     "FileDownloadSettings_SpeedLimitHelp3": "1 - 1000 MiB/s",
-    "FileDownloadSettings_SpeedLimitHelp4": "Limits the maximum allowed bandwidth for downloading.",
+    "FileDownloadSettings_SpeedLimitHelp4": "Giới hạn băng thông tối đa sử dụng khi tải xuống.",
     "FileDownloadSettings_SpeedLimitHelp5": "",
 
     "FileDownloadSettings_NewPreallocChunk_Title": "Tải xuống phân bổ sẵn dung lượng",
@@ -837,10 +858,18 @@
     "ListViewFooterWarning1": "Bạn cần khởi động lại launcher để áp dụng thay đổi!",
     "ListViewFooterRestartButton": "Khởi động lại launcher",
 
-    "RightPanelImportTitle1": "Kéo thả tệp",
+    "RightPanelImportTitle1": "Nhấn để chọn hoặc kéo thả vào đây tệp",
     "RightPanelImportTitle2": "hoặc",
-    "RightPanelImportTitle3": "vào đây",
-    "RightPanelImportTitle4": "hoặc nhấn vào hộp thoại này để thêm plugin"
+    "RightPanelImportTitle3": "",
+    "RightPanelImportTitle4": "Thả tệp plugin vào trong ô này",
+
+    "Error_NoPluginImported": "Chưa nhập plugin nào do các lỗi sau:",
+    "Error_AccessDeniedPluginInstall": "Bị từ chối quyền khi đọc/cài đặt plugin.",
+    "Error_PluginPackageMissingManifest": "Gói tin bị thiếu manifest hoặc tệp cần thiết khác.",
+    "Error_PluginPackageInvalidManifest": "Tệp nén hoặc manifest không hợp lệ.",
+    "Error_IOErrorCannotBeInstalled": "Không thể đọc/cài đặt tệp nén.",
+    "Error_IOErrorCannotBeRead": "Không thể đọc tệp manifest hoặc một trong những tệp được tham chiếu.",
+    "Error_PluginNotSupportedOrInvalid": "Tệp plugin không hợp lệ hoặc không được hỗ trợ."
   },
 
   "_Misc": {
@@ -996,7 +1025,7 @@
     "Tag_Deprecated": "Lỗi thời",
     "Generic_GameFeatureDeprecation": "Do những thay đổi không lường trước của game, tính năng này đã bị loại bỏ và sẽ bị xóa trong tương lai. Sử dụng tính năng này có thể gây ra một số lỗi không mong muốn.",
 
-    "DescriptionNotAvailable": "Description is not available."
+    "DescriptionNotAvailable": "Không có mô tả."
   },
 
   "_BackgroundNotification": {
@@ -1266,10 +1295,10 @@
     "PostInstallBehaviour_EnumRestart": "Khởi động lại",
     "PostInstallBehaviour_EnumShutdown": "Tắt máy",
 
-    "BgContextMenu_ParallaxPixelShiftCustomDialogTitle": "Set Custom Parallax Pixels (Min: {0}px, Max: {1}px)",
+    "BgContextMenu_ParallaxPixelShiftCustomDialogTitle": "Đặt độ dịch chuyển parallax tùy chỉnh (ít nhất {0}px, tối đa {1}px)",
 
     "StartupFFmpegInstallDialogTitle": "Yêu cầu cài đặt FFmpeg",
-    "StartupFFmpegInstallDialogSubtitle1": "Collapse Launcher giờ đây yêu cầu decoder (trình giải mã) FFmpeg (bản dựng 8.x) phải được cài đặt trên máy để có thể phát hình nền video một cách ổn định. Nhấn \"",
+    "StartupFFmpegInstallDialogSubtitle1": "Collapse Launcher giờ yêu cầu máy của bạn phải đã cài decoder (trình giải mã) FFmpeg (bản dựng 8.x) để có thể phát video nền một cách ổn định. Nhấn \"",
     "StartupFFmpegInstallDialogSubtitle2": "\" để cài đặt FFmpeg từ đầu hay để chọn thư mục cài nếu trên máy đã có sẵn, hoặc nhấn \"",
     "StartupFFmpegInstallDialogSubtitle3": "\" để tiếp tục sử dụng decoder Windows Media Foundation tích hợp sẵn.",
     "StartupFFmpegInstallDialogSubtitle4": "Lưu ý:",
@@ -1280,32 +1309,32 @@
     "StartupFFmpegInstallDialogUseBuiltInBtn": "Sử dụng decoder tích hợp sẵn",
     "StartupFFmpegInstallDialogDoNotAskInstall": "Không hỏi tôi lại việc cài đặt FFmpeg nữa",
 
-    "Media_ExtNotSupported1": "Sorry but the file extension for the following background image/video file is not supported.",
-    "Media_ExtNotSupported2": "File Path/URL: {0}",
-    "Media_ExtNotSupportedTitle": "Background File is not Supported",
-    "Media_ImageWICNotSupported1": "Sorry but the following background image file is not supported by internal Windows Imaging Component (WIC) decoder. Make sure you have installed the decoder from Microsoft Store.",
-    "Media_ImageWICNotSupportedTitle": "Image Background File is not Supported",
-    "Media_VideoMFNotSupportedFormatTypeUnknown": "Unknown",
-    "Media_VideoMFNotSupported1": "Collapse Launcher has detected that the video background cannot be played due to missing decoder with details below:",
-    "Media_VideoMFNotSupported2": "Video Codec FourCC: {0}",
-    "Media_VideoMFNotSupported3": "Video Codec GUID: {0}",
-    "Media_VideoMFNotSupported4": "Audio Codec GUID: {0}",
-    "Media_VideoMFNotSupported5": "Can Play Video/Audio?: (Video: {0} | Audio: {1})",
-    "Media_VideoMFNotSupported6": "We suggest you to install required Media Foundation video/audio codecs by clicking \"{0}\" or use FFmpeg by clicking \"{1}\" button below.",
-    "Media_VideoMFNotSupported7": "Note:",
-    "Media_VideoMFNotSupported8": "We strongly recommend you to use FFmpeg as it broadly supports wide range of video/audio codecs and HW Decoding capability (depends on your hardware).",
-    "Media_VideoMFNotSupportedTitle": "Video Background Codec is not Supported",
-    "Media_VideoMFNotSupportedCopyDetailsBtn": "Copy Details",
-    "Media_VideoMFNotSupportedInstallMFCodecsBtn": "Install Media Foundation Codecs",
-    "Media_VideoMFNotSupportedInstallFFmpegBtn": "Install & Use FFmpeg",
+    "Media_ExtNotSupported1": "Xin lỗi, nhưng định dạng tệp của tệp ảnh/video nền sau không được hỗ trợ,",
+    "Media_ExtNotSupported2": "Đường dẫn/URL tệp: {0}",
+    "Media_ExtNotSupportedTitle": "Tệp nền không được hỗ trợ",
+    "Media_ImageWICNotSupported1": "XIn lỗi nhưng các tệp hình nền dưới đây không được hỗ trợ bởi decoder Windows Imaging Component (WIC) nội bộ. Hãy đảm bảo bạn đã cài decoder từ Microsoft Store.",
+    "Media_ImageWICNotSupportedTitle": "Tệp hình nền không được hỗ trợ",
+    "Media_VideoMFNotSupportedFormatTypeUnknown": "Không rõ",
+    "Media_VideoMFNotSupported1": "Collapse Launcher đã phát hiện video nền không thể được phát do thiếu decoder, thông tin chi tiết vui lòng xem:",
+    "Media_VideoMFNotSupported2": "FourCC codec video: {0}",
+    "Media_VideoMFNotSupported3": "GUID codec video: {0}",
+    "Media_VideoMFNotSupported4": "GUID codec âm thanh: {0}",
+    "Media_VideoMFNotSupported5": "Phát được video/âm thanh không? (Video: {0} | Âm thanh: {1})",
+    "Media_VideoMFNotSupported6": "Khuyến khích bạn cài đặt codec video/âm thanh Media Foundation được yêu cầu bằng cách nhấn \"{0}\" hoặc sử dụng FFmpeg bằng cách nhấn \"{1}\" bên dưới.",
+    "Media_VideoMFNotSupported7": "Ghi chú:",
+    "Media_VideoMFNotSupported8": "Chúng tôi khuyến nghị bạn sử dụng FFmpeg do nó hỗ trợ rất nhiều codec video/âm thanh và cả khả năng giải mã tăng tốc phần cứng (tùy vào phần cứng của bạn).",
+    "Media_VideoMFNotSupportedTitle": "Codec video nền không được hỗ trợ",
+    "Media_VideoMFNotSupportedCopyDetailsBtn": "Sao chép thông tin",
+    "Media_VideoMFNotSupportedInstallMFCodecsBtn": "Cài đặt codec Media Foundation",
+    "Media_VideoMFNotSupportedInstallFFmpegBtn": "Cài đặt & sử dụng FFmpeg",
 
-    "Media_VideoMFCodecPrepareTitle": "Preparing Windows Media Foundation Codecs",
+    "Media_VideoMFCodecPrepareTitle": "Chuẩn bị codec Windows Media Foundation",
     "Media_VideoMFCodecPrepare1": "Collapse Launcher requires additional Windows Media Foundation codec to play background videos or other media. This process might trigger false detection by your anti-virus as we uses powershell to invoke these additional codecs installation, so please disable your anti-virus for a brief moment.",
     "Media_VideoMFCodecPrepare2": "These additional codecs only includes support for limited video / audio formats, including:",
-    "Media_VideoMFCodecPrepare3": "    • VP9, AV1 (for Video)",
-    "Media_VideoMFCodecPrepare4": "    • Vorbis, Opus (for Audio)",
-    "Media_VideoMFCodecPrepare5": "You may require to restart your computer manually once the installation is completed. Click on \"",
-    "Media_VideoMFCodecPrepare6": "\" to proceed.",
+    "Media_VideoMFCodecPrepare3": "    • VP9, AV1 (dành cho video)",
+    "Media_VideoMFCodecPrepare4": "    • Vorbis, Opus (dành cho âm thanh)",
+    "Media_VideoMFCodecPrepare5": "Bạn có thể sẽ cần phải tự khởi động lại máy tính của mình sau khi cài đặt xong. Nhấn \"",
+    "Media_VideoMFCodecPrepare6": "\" để tiếp tục.",
     "Media_VideoMFCodecPrepareInstallBtn": "Install Media Foundation Codecs",
     "Media_VideoMFCodecInstalledTitle": "Windows Media Foundation Codecs has been Installed!",
     "Media_VideoMFCodecInstalled1": "Windows Media Foundation Codecs has been installed successfully. Please manually restart your computer to make the codecs work.",
@@ -1456,7 +1485,7 @@
     "UpdateHeader4": "Tốc độ:",
     "UpdateHeader5PlaceHolder": "Đang tải xuống cập nhật [- / -]:",
 
-    "UpdateForcedHeader": "Launcher bắt buộc phải cập nhật do có những thay đổi khẩn cấp để đảm bảo launcher hoạt động ổn định.",
+    "UpdateForcedHeader": "The launcher will be forcibly updated due to urgent fixes required to maintain functionality.",
 
     "UpdateStatus1": "Đang kiểm tra cập nhật:",
     "UpdateMessage1": "Đang kết nối với kho lưu trữ cập nhật...",
@@ -1776,7 +1805,11 @@
     "Honkai Impact 3rd": "Honkai Impact 3rd",
     "Genshin Impact": "Genshin Impact",
     "Honkai: Star Rail": "Honkai: Star Rail",
-    "Zenless Zone Zero": "Zenless Zone Zero"
+    "Zenless Zone Zero": "Zenless Zone Zero",
+    "Petit Planet": "Petit Planet",
+    "Honkai: Nexus Anima": "Honkai: Nexus Anima",
+    "Varsapura": "Varsapura",
+    "Nodusfall": "Nodusfall"
   },
 
   "_GameClientRegions": {
@@ -1805,16 +1838,28 @@
 
   "_DictKvpFFmpegDecodingMode": {
     "Automatic": "Tự động",
-    "AutomaticSystemDecoder": "Automatic with System Decoder",
-    "ForceSystemDecoder": "Force System Decoder",
-    "ForceFFmpegSoftwareDecoder": "Force FFmpeg Software Decoder"
+    "AutomaticSystemDecoder": "Tự động với System Decoder",
+    "ForceSystemDecoder": "Buộc dùng System Decoder",
+    "ForceFFmpegSoftwareDecoder": "Buộc dùng FFmpeg Software Decoder"
   },
 
   "_DictKvpFFmpegDecodingModeTooltip": {
-    "Automatic": "Automatically choose the best available decoder (Hardware-accelerated Decoder will be preferred if available).",
-    "AutomaticSystemDecoder": "Same as Automatic but FFmpeg will use the built-in System Decoder to decode if available.",
-    "ForceSystemDecoder": "FFmpeg will forcely use built-in System Decoder instead of what is available within the FFmpeg library. You might need to install the additional Windows Media Foundation codecs to play your video with this mode if the decoder is not available or the playback might not run properly.",
-    "ForceFFmpegSoftwareDecoder": "Same as Automatic but FFmpeg will forcely use the Software-based decoder instead of Hardware-accelerated ones."
+    "Automatic": "Tự động chọn decoder tốt nhất hiện có (ưu tiên dùng decoder có tăng tốc phần cứng nếu khả dụng).",
+    "AutomaticSystemDecoder": "Giống Tự động nhưng FFmpeg sẽ dùng System Decoder có sẵn của hệ thống để giải mã nếu khả dụng.",
+    "ForceSystemDecoder": "Buộc FFmpeg dùng System Decoder có sẵn của hệ thống thay vì decoder trong thư viện FFmpeg. Nếu hệ thống chưa có decoder phù hợp, bạn có thể cần cài thêm codec Windows Media Foundation, nếu không thì video có thể không phát được hoặc phát không đúng.",
+    "ForceFFmpegSoftwareDecoder": "Giống Tự động nhưng FFmpeg sẽ buộc dùng decoder phần mềm thay vì decoder có tăng tốc phần cứng."
+  },
+
+  "_DictKvpImageBackgroundPixelFormat": {
+    "RGBA32_Float": "RGB+Alpha Channel (32-bit Float)",
+    "RGBA16_Float": "RGB+Alpha Channel (16-bit Float)",
+    "BGRA8_UInt": "BGR+Alpha Channel (8-bit Unsigned Integer)"
+  },
+
+  "_DictKvpImageBackgroundPixelFormatTooltip": {
+    "RGBA32_Float": "Uses Red-Green-Blue + Alpha Pixel Order with 32-bit floating-point precision and capable to display both SDR and HDR video. However, this mode might be unsupported on most graphics cards.",
+    "RGBA16_Float": "Uses Red-Green-Blue + Alpha Pixel Order with 16-bit floating-point precision and capable to display both SDR and HDR video.",
+    "BGRA8_UInt": "Uses Blue-Green-Red + Alpha Pixel Order with 8-bit Unsigned Integer precision and can only be used to display SDR video."
   },
 
   "_OOBEAgreementMenu": {
