@@ -435,6 +435,19 @@
     "RegImportTitle": "Importieren",
     "RegImportTooltip": "Importiere Registry Schlüssel in eine Collapse Registry Datei",
 
+    "DBImportExport": "Upload/Restore to DB",
+    "DBImportExportTooltip": "Restore/Upload Game Settings from/to Database",
+    "DBUploadTitle": "Upload",
+    "DBUploadTooltip": "Upload Game Settings registry to Database set in App Settings",
+    "DBRestoreTitle": "Restore",
+    "DBRestoreTooltip": "Restore Game Settings data to Database set in App Settings",
+
+    "SettingsDBExported": "Settings data has been uploaded!",
+    "SettingsDBExportTitle": "Upload Settings data to Database",
+    "SettingsDBImported": "Settings data has been imported from DB! (A launcher restart is required to apply the imported changes)",
+    "SettingsDBNotSetup": "Database function is not yet enabled. Check app settings!",
+    "SettingsDBNotInitialized": "Database subsystem is not initialized or has failed, check logs/console!",
+
     "OverlayNotInstalledTitle": "Du kannst diese Funktion nicht nutzen, da die ausgewählte Region nicht installiert oder veraltet ist!",
     "OverlayNotInstalledSubtitle": "Bitte lade das Spiel zuerst herunter oder aktualisiere es auf der Launcher Seite!",
     "OverlayGameRunningTitle": "Spiel läuft!",
@@ -549,8 +562,16 @@
 
     "ImageBackground": "Einstellungen für den Bildhintergrund",
     "VideoBackground": "Video-Hintergrundeinstellungen",
+    "VideoBackground_RendererTitle": "Video Background Renderer Settings",
+    "VideoBackground_RendererUseAsyncSwapChain": "Use Asynchronous Direct3D Swap-Chain Renderer",
+    "VideoBackground_RendererUseAsyncSwapChainTooltip1": "Swap-Chain works by swapping the rendering buffer while the frame is being drawn, and then displaying the drawn frames directly to your screen.",
+    "VideoBackground_RendererUseAsyncSwapChainTooltip2": "This renderer can be run without bothering the UI-thread and thus greatly reducing stutters and frame skips while navigating the UI.",
+    "VideoBackground_RendererUseAsyncSwapChainTooltip3": "However, if you enable this renderer with",
+    "VideoBackground_RendererUseAsyncSwapChainTooltip4": "option still enabled, some XAML-composite effects (like Acrylic-blur) might not work as expected.",
+    "VideoBackground_RendererSwapChainPixelFormat": "Direct3D Swap-Chain Pixel Format",
     "VideoBackground_IsEnableAudio": "Audio einschalten",
     "VideoBackground_IsEnableAcrylicBackground": "Acryl-Effekt bei Verwendung eines Videohintergrunds anwenden",
+    "VideoBackground_ForceStaticImageOverVideoBackground": "Force Static Image over Dynamic Background",
     "VideoBackground_AudioVolume": "Lautstärke",
     "VideoBackground_UseFFmpeg": "FFmpeg für die Videodekodierung verwenden",
     "VideoBackground_FFmpegVideoDecodingMethod": "FFmpeg-Dekodierungsmodus",
@@ -559,7 +580,7 @@
     "VideoBackground_FFmpegInstallStatus_NotInstalled": "Nicht installiert",
     "VideoBackground_FFmpegInstallBtn_InstallationWizard": "Neuinstallation oder Suchassistent starten",
     "VideoBackground_FFmpegInstallNote": "Hinweis",
-    "VideoBackground_FFmpegInstallNoteContent": "Collapse Launcher unterstützt nur die FFmpeg-Version 8.x. Andere Versionen von FFmpeg werden derzeit nicht unterstützt!",
+    "VideoBackground_FFmpegInstallNoteContent": "Collapse Launcher only supports FFmpeg 8.x build. Other builds of FFmpeg aren't currently supported!",
     "VideoBackground_FFmpegInstallLockedTitle": "Änderung der FFmpeg-Installation ist gesperrt",
     "VideoBackground_FFmpegInstallLockedContent": "FFmpeg wird derzeit für die Dekodierung des Hintergrunds verwendet. Um deine bestehende Installation anzupassen, deaktiviere bitte zunächst die Option „FFmpeg für die Videodekodierung verwenden“, starte dann den Launcher neu und kehre zu dieser Einstellung zurück.",
 
@@ -837,10 +858,18 @@
     "ListViewFooterWarning1": "Der Launcher muss neu gestartet werden, damit die Änderungen wirksam werden!",
     "ListViewFooterRestartButton": "Launcher neustarten",
 
-    "RightPanelImportTitle1": "Klicke, um die",
+    "RightPanelImportTitle1": "Click to Browse or drop a",
     "RightPanelImportTitle2": "oder",
-    "RightPanelImportTitle3": "hier einzufügen",
-    "RightPanelImportTitle4": "Oder ziehe es einfach in diesen Kasten!"
+    "RightPanelImportTitle3": "",
+    "RightPanelImportTitle4": "Drop plugin files anywhere in this panel",
+
+    "Error_NoPluginImported": "No plugin has been imported due to following error:",
+    "Error_AccessDeniedPluginInstall": "Permission was denied while reading or installing the plugin.",
+    "Error_PluginPackageMissingManifest": "The package is missing its manifest or another required file.",
+    "Error_PluginPackageInvalidManifest": "The archive or manifest is invalid.",
+    "Error_IOErrorCannotBeInstalled": "The archive could not be read or installed.",
+    "Error_IOErrorCannotBeRead": "The manifest or one of its referenced files could not be read.",
+    "Error_PluginNotSupportedOrInvalid": "The file is not a valid or supported plugin."
   },
 
   "_Misc": {
@@ -1269,7 +1298,7 @@
     "BgContextMenu_ParallaxPixelShiftCustomDialogTitle": "Benutzerdefinierte Parallax-Pixel festlegen (Min: {0}px, Max: {1}px)",
 
     "StartupFFmpegInstallDialogTitle": "Installation von FFmpeg ist erforderlich",
-    "StartupFFmpegInstallDialogSubtitle1": "Collapse Launcher benötigt nun den FFmpeg-Decoder (Build 8.x), damit Videos im Hintergrund ordnungsgemäß wiedergegeben werden können. Klicke auf \"",
+    "StartupFFmpegInstallDialogSubtitle1": "Collapse Launcher has now require FFmpeg decoder (build 8.x) to be installed in order to play video background properly. Click on \"",
     "StartupFFmpegInstallDialogSubtitle2": "\", um FFmpeg neu zu installieren oder den Decoder in deiner bestehenden Installation zu suchen, oder klicke auf \"",
     "StartupFFmpegInstallDialogSubtitle3": "\", um weiterhin den integrierten Decoder von Windows Media Foundation zu verwenden.",
     "StartupFFmpegInstallDialogSubtitle4": "Hinweis:",
@@ -1456,7 +1485,7 @@
     "UpdateHeader4": "Geschwindigkeit:",
     "UpdateHeader5PlaceHolder": "Herunterladen von Updates [- / -]:",
 
-    "UpdateForcedHeader": "Der Launcher muss aufgrund dringender Änderungen zwingend aktualisiert werden, um seine ordnungsgemäße Funktion sicherzustellen.",
+    "UpdateForcedHeader": "The launcher will be forcibly updated due to urgent fixes required to maintain functionality.",
 
     "UpdateStatus1": "Update abrufen:",
     "UpdateMessage1": "Verbinde zum Update Repository...",
@@ -1776,7 +1805,11 @@
     "Honkai Impact 3rd": "Honkai Impact 3rd",
     "Genshin Impact": "Genshin Impact",
     "Honkai: Star Rail": "Honkai: Star Rail",
-    "Zenless Zone Zero": "Zenless Zone Zero"
+    "Zenless Zone Zero": "Zenless Zone Zero",
+    "Petit Planet": "Petit Planet",
+    "Honkai: Nexus Anima": "Honkai: Nexus Anima",
+    "Varsapura": "Varsapura",
+    "Nodusfall": "Nodusfall"
   },
 
   "_GameClientRegions": {
@@ -1815,6 +1848,18 @@
     "AutomaticSystemDecoder": "Wie „Automatisch“, FFmpeg verwendet jedoch den integrierten System-Decoder zum Dekodieren, sofern dieser verfügbar ist.",
     "ForceSystemDecoder": "FFmpeg verwendet in diesem Modus zwingend den integrierten Systemdecoder anstelle der in der FFmpeg-Bibliothek verfügbaren Decoder. Möglicherweise musst du die zusätzlichen Windows Media Foundation-Codecs installieren, um dein Video in diesem Modus abzuspielen, falls der Decoder nicht verfügbar ist oder die Wiedergabe sonst möglicherweise nicht ordnungsgemäß funktioniert.",
     "ForceFFmpegSoftwareDecoder": "Wie „Automatisch“, FFmpeg verwendet jedoch zwingend den softwarebasierten Decoder anstelle der hardwarebeschleunigten."
+  },
+
+  "_DictKvpImageBackgroundPixelFormat": {
+    "RGBA32_Float": "RGB+Alpha Channel (32-bit Float)",
+    "RGBA16_Float": "RGB+Alpha Channel (16-bit Float)",
+    "BGRA8_UInt": "BGR+Alpha Channel (8-bit Unsigned Integer)"
+  },
+
+  "_DictKvpImageBackgroundPixelFormatTooltip": {
+    "RGBA32_Float": "Uses Red-Green-Blue + Alpha Pixel Order with 32-bit floating-point precision and capable to display both SDR and HDR video. However, this mode might be unsupported on most graphics cards.",
+    "RGBA16_Float": "Uses Red-Green-Blue + Alpha Pixel Order with 16-bit floating-point precision and capable to display both SDR and HDR video.",
+    "BGRA8_UInt": "Uses Blue-Green-Red + Alpha Pixel Order with 8-bit Unsigned Integer precision and can only be used to display SDR video."
   },
 
   "_OOBEAgreementMenu": {
