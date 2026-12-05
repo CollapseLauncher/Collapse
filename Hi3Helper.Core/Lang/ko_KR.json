@@ -113,7 +113,7 @@
     "Initializing": "설정 중",
     "LoadingLauncherMetadata": "런처 메타데이터 로드 중",
     "LoadingGameConfiguration": "게임 설정 로드 중",
-    "LoadingBackgroundImage": "Loading Background Image"
+    "LoadingBackgroundImage": "배경화면 이미지 로딩중"
   },
 
   "_HomePage": {
@@ -140,13 +140,13 @@
     "PauseCancelDownloadBtn": "일시 중지/취소",
     "PauseCancelBtn": "일시 중지/취소",
     "DownloadBtn": "게임 다운로드",
-    "StartGameTooltip": "Start Game: v{0}",
-    "InstallGameTooltip": "Install Game: v{0}",
-    "UpdateGameTooltip": "Update Game: v{0} -> v{1}",
-    "InstallSdkTooltip": "Install SDK: v{0}",
-    "UpdateSdkUpdateTooltip": "Update SDK: v{0} -> v{1}",
-    "InstallPluginTooltip": "Install Plugin: {0} v{1}",
-    "UpdatePluginTooltip": "Update Plugin: {0} v{1} -> v{2}",
+    "StartGameTooltip": "게임 실행: v{0}",
+    "InstallGameTooltip": "게임 설치: v{0}",
+    "UpdateGameTooltip": "게임 업데이트: v{0} -> v{1}",
+    "InstallSdkTooltip": "SDK 설치: v{0}",
+    "UpdateSdkUpdateTooltip": "SDK 업데이트: v{0} -> v{1}",
+    "InstallPluginTooltip": "플러그인 설치: {0} v{1}",
+    "UpdatePluginTooltip": "플러그인 업데이트: {0} v{1} -> v{2}",
 
     "GameStatusPlaceholderComingSoonBtn": "곧 출시 예정",
     "GameStatusPlaceholderPreRegisterBtn": "지금 사전 등록하세요!",
@@ -230,14 +230,14 @@
     "InstallFolderRootTitle": "Drive Root Provided!",
     "InstallFolderRootSubtitle": "드라이브 최상위에 게임을 설치할 수 없어요! 새 폴더를 생성한 다음 다시 시도해 주세요.",
 
-    "BgContextMenu_SaveCurrentBgText": "Save Current Image Files",
-    "BgContextMenu_SaveCurrentBgTooltip": "Save the files of both current overlay (if available) and background image/video layer.",
-    "BgContextMenu_SaveAllBgText": "Save All Images Files",
-    "BgContextMenu_SaveAllBgTooltip": "Save all available background files of both overlay (if available) and background image/video layer.",
-    "BgContextMenu_CopyFrameToClipboardParentText": "Copy Current Frame to Clipboard",
-    "BgContextMenu_CopyFrameToClipboardOverlayText": "Copy Overlay Frame Only",
-    "BgContextMenu_CopyFrameToClipboardOverlayTooltip": "Copy only the overlay layer bitmap frame into clipboard.",
-    "BgContextMenu_CopyFrameToClipboardBackgroundText": "Copy Background Frame Only",
+    "BgContextMenu_SaveCurrentBgText": "현재 이미지 저장",
+    "BgContextMenu_SaveCurrentBgTooltip": "현재 오버레이(가능하다면)와 배경화면 이미지/영상 레이어의 파일을 저장해요.",
+    "BgContextMenu_SaveAllBgText": "모든 이미지 파일 저장",
+    "BgContextMenu_SaveAllBgTooltip": "사용 가능한 모든 오버레이(가능하다면)와 배경화면 이미지/영상 레이어의 파일을 저장해요.",
+    "BgContextMenu_CopyFrameToClipboardParentText": "현재 프레임을 클립보드에 복사하기",
+    "BgContextMenu_CopyFrameToClipboardOverlayText": "오버레이 프레임만 복사",
+    "BgContextMenu_CopyFrameToClipboardOverlayTooltip": "오버레이 레이어 비트맵 프레임만 클립보드에 복사해요.",
+    "BgContextMenu_CopyFrameToClipboardBackgroundText": "배경 프레임만 복사",
     "BgContextMenu_CopyFrameToClipboardBackgroundTooltip": "Copy only the background layer bitmap frame into clipboard.",
     "BgContextMenu_CopyFrameToClipboardMergedText": "Copy Merged",
     "BgContextMenu_CopyFrameToClipboardMergedTooltip": "Merge and copy both overlay and background layer bitmap frame into clipboard.",
@@ -435,6 +435,19 @@
     "RegImportTitle": "불러오기",
     "RegImportTooltip": "Collapse 레지스트리 파일에서 레지스트리 키를 불러와요.",
 
+    "DBImportExport": "Upload/Restore to DB",
+    "DBImportExportTooltip": "Restore/Upload Game Settings from/to Database",
+    "DBUploadTitle": "Upload",
+    "DBUploadTooltip": "Upload Game Settings registry to Database set in App Settings",
+    "DBRestoreTitle": "Restore",
+    "DBRestoreTooltip": "Restore Game Settings data to Database set in App Settings",
+
+    "SettingsDBExported": "Settings data has been uploaded!",
+    "SettingsDBExportTitle": "Upload Settings data to Database",
+    "SettingsDBImported": "Settings data has been imported from DB! (A launcher restart is required to apply the imported changes)",
+    "SettingsDBNotSetup": "Database function is not yet enabled. Check app settings!",
+    "SettingsDBNotInitialized": "Database subsystem is not initialized or has failed, check logs/console!",
+
     "OverlayNotInstalledTitle": "해당 서버가 아직 설치되지 않았거나 업데이트하지 않아 이 기능을 사용할 수 없어요!",
     "OverlayNotInstalledSubtitle": "게임 런처 페이지에서 먼저 게임을 다운로드/업데이트해 주세요!",
     "OverlayGameRunningTitle": "게임이 현재 실행 중이에요!",
@@ -549,17 +562,25 @@
 
     "ImageBackground": "이미지 배경 설정",
     "VideoBackground": "비디오 배경 설정",
+    "VideoBackground_RendererTitle": "Video Background Renderer Settings",
+    "VideoBackground_RendererUseAsyncSwapChain": "Use Asynchronous Direct3D Swap-Chain Renderer",
+    "VideoBackground_RendererUseAsyncSwapChainTooltip1": "Swap-Chain works by swapping the rendering buffer while the frame is being drawn, and then displaying the drawn frames directly to your screen.",
+    "VideoBackground_RendererUseAsyncSwapChainTooltip2": "This renderer can be run without bothering the UI-thread and thus greatly reducing stutters and frame skips while navigating the UI.",
+    "VideoBackground_RendererUseAsyncSwapChainTooltip3": "However, if you enable this renderer with",
+    "VideoBackground_RendererUseAsyncSwapChainTooltip4": "option still enabled, some XAML-composite effects (like Acrylic-blur) might not work as expected.",
+    "VideoBackground_RendererSwapChainPixelFormat": "Direct3D Swap-Chain Pixel Format",
     "VideoBackground_IsEnableAudio": "오디오 활성화",
     "VideoBackground_IsEnableAcrylicBackground": "비디오 배경을 사용 중인 경우 아크릴 효과를 적용",
+    "VideoBackground_ForceStaticImageOverVideoBackground": "Force Static Image over Dynamic Background",
     "VideoBackground_AudioVolume": "볼륨",
-    "VideoBackground_UseFFmpeg": "Use FFmpeg for Video Decoding",
-    "VideoBackground_FFmpegVideoDecodingMethod": "FFmpeg Decoding Mode",
-    "VideoBackground_FFmpegInstallStatus": "Install Status:",
-    "VideoBackground_FFmpegInstallStatus_Installed": "Installed",
-    "VideoBackground_FFmpegInstallStatus_NotInstalled": "Not Installed",
+    "VideoBackground_UseFFmpeg": "FFmpeg를 영상 디코딩에 사용",
+    "VideoBackground_FFmpegVideoDecodingMethod": "FFmpeg 디코딩 모드",
+    "VideoBackground_FFmpegInstallStatus": "설치 상태:",
+    "VideoBackground_FFmpegInstallStatus_Installed": "설치됨",
+    "VideoBackground_FFmpegInstallStatus_NotInstalled": "설치되지 않음",
     "VideoBackground_FFmpegInstallBtn_InstallationWizard": "Start New Install or Locate Wizard",
     "VideoBackground_FFmpegInstallNote": "Note",
-    "VideoBackground_FFmpegInstallNoteContent": "Collapse Launcher only supports FFmpeg 8.x build. Other builds of FFmpeg aren't currently supported!",
+    "VideoBackground_FFmpegInstallNoteContent": "Collapse Launcher는 FFmpeg 8.x 빌드만 지원해요. 다른 FFmpeg 빌드는 현재 지원되지 않아요.",
     "VideoBackground_FFmpegInstallLockedTitle": "Changing FFmpeg Installation is Locked",
     "VideoBackground_FFmpegInstallLockedContent": "FFmpeg is currently being used for decoding your background. To change your existing installation, please disable the \"Use FFmpeg for Video Decoding\" feature first, then restart your launcher and come back to this setting.",
 
@@ -775,7 +796,7 @@
     "HttpCacheMaxExpireTimeBox_TooltipDefaultValue": "10 minutes",
     "HttpCacheMaxExpireTimeBox_Tooltip1": "Determine how long is the allowed maximum cache time for the response (in minutes).",
     "HttpCacheMaxExpireTimeBoxMinutes": "minutes",
-    "HttpCacheClearButton": "Clear Network Cache",
+    "HttpCacheClearButton": "네트워크 캐시 지우기",
     "HttpCacheClearedText": "Caches have been Cleared!",
 
     "Plugin_LoadedInfoTitle": "로드된 플러그인 정보",
@@ -837,10 +858,18 @@
     "ListViewFooterWarning1": "변경 사항을 적용하려면 런처의 재시작이 필요해요!",
     "ListViewFooterRestartButton": "런처 재시작 하기",
 
-    "RightPanelImportTitle1": "Click to add the",
+    "RightPanelImportTitle1": "Click to Browse or drop a",
     "RightPanelImportTitle2": "또는",
-    "RightPanelImportTitle3": "을 여기로 끌어오기",
-    "RightPanelImportTitle4": "Anywhere in the box is fine!"
+    "RightPanelImportTitle3": "",
+    "RightPanelImportTitle4": "Drop plugin files anywhere in this panel",
+
+    "Error_NoPluginImported": "No plugin has been imported due to following error:",
+    "Error_AccessDeniedPluginInstall": "Permission was denied while reading or installing the plugin.",
+    "Error_PluginPackageMissingManifest": "The package is missing its manifest or another required file.",
+    "Error_PluginPackageInvalidManifest": "The archive or manifest is invalid.",
+    "Error_IOErrorCannotBeInstalled": "The archive could not be read or installed.",
+    "Error_IOErrorCannotBeRead": "The manifest or one of its referenced files could not be read.",
+    "Error_PluginNotSupportedOrInvalid": "The file is not a valid or supported plugin."
   },
 
   "_Misc": {
@@ -1253,7 +1282,7 @@
     "PluginManagerUpdateAvailableConfirmBtn": "Restart Now!",
     "PluginManagerUpdateAvailableToManagerMenuBtn": "Go to {0}",
 
-    "LauncherRestartTitle": "Restarting Collapse Launcher",
+    "LauncherRestartTitle": "Collapse Launcher 재시작 중",
     "LauncherRestartSubtitle1": "You're about to restart the launcher. Make sure to close or cancel any background activity before restarting your launcher.",
     "LauncherRestartSubtitle2": "Are you sure to restart the launcher?",
 
@@ -1306,7 +1335,7 @@
     "Media_VideoMFCodecPrepare4": "    • Vorbis, Opus (for Audio)",
     "Media_VideoMFCodecPrepare5": "You may require to restart your computer manually once the installation is completed. Click on \"",
     "Media_VideoMFCodecPrepare6": "\" to proceed.",
-    "Media_VideoMFCodecPrepareInstallBtn": "Install Media Foundation Codecs",
+    "Media_VideoMFCodecPrepareInstallBtn": "Media Foundation Codecs 설치",
     "Media_VideoMFCodecInstalledTitle": "Windows Media Foundation Codecs has been Installed!",
     "Media_VideoMFCodecInstalled1": "Windows Media Foundation Codecs has been installed successfully. Please manually restart your computer to make the codecs work.",
     "Media_VideoMFCodecInstallingTitle": "Installing Windows Media Foundation Codecs",
@@ -1776,7 +1805,11 @@
     "Honkai Impact 3rd": "붕괴3rd",
     "Genshin Impact": "원신",
     "Honkai: Star Rail": "붕괴: 스타레일",
-    "Zenless Zone Zero": "젠레스 존 제로"
+    "Zenless Zone Zero": "젠레스 존 제로",
+    "Petit Planet": "쁘띠플래닛",
+    "Honkai: Nexus Anima": "붕괴: 넥서스 아니마",
+    "Varsapura": "Varsapura",
+    "Nodusfall": "Nodusfall"
   },
 
   "_GameClientRegions": {
@@ -1815,6 +1848,18 @@
     "AutomaticSystemDecoder": "Same as Automatic but FFmpeg will use the built-in System Decoder to decode if available.",
     "ForceSystemDecoder": "FFmpeg will forcely use built-in System Decoder instead of what is available within the FFmpeg library. You might need to install the additional Windows Media Foundation codecs to play your video with this mode if the decoder is not available or the playback might not run properly.",
     "ForceFFmpegSoftwareDecoder": "Same as Automatic but FFmpeg will forcely use the Software-based decoder instead of Hardware-accelerated ones."
+  },
+
+  "_DictKvpImageBackgroundPixelFormat": {
+    "RGBA32_Float": "RGB+Alpha Channel (32-bit Float)",
+    "RGBA16_Float": "RGB+Alpha Channel (16-bit Float)",
+    "BGRA8_UInt": "BGR+Alpha Channel (8-bit Unsigned Integer)"
+  },
+
+  "_DictKvpImageBackgroundPixelFormatTooltip": {
+    "RGBA32_Float": "Uses Red-Green-Blue + Alpha Pixel Order with 32-bit floating-point precision and capable to display both SDR and HDR video. However, this mode might be unsupported on most graphics cards.",
+    "RGBA16_Float": "Uses Red-Green-Blue + Alpha Pixel Order with 16-bit floating-point precision and capable to display both SDR and HDR video.",
+    "BGRA8_UInt": "Uses Blue-Green-Red + Alpha Pixel Order with 8-bit Unsigned Integer precision and can only be used to display SDR video."
   },
 
   "_OOBEAgreementMenu": {

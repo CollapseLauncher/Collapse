@@ -435,6 +435,19 @@
     "RegImportTitle": "Импорт",
     "RegImportTooltip": "Импортировать ключи реестра из файла реестра Collapse",
 
+    "DBImportExport": "Upload/Restore to DB",
+    "DBImportExportTooltip": "Restore/Upload Game Settings from/to Database",
+    "DBUploadTitle": "Upload",
+    "DBUploadTooltip": "Upload Game Settings registry to Database set in App Settings",
+    "DBRestoreTitle": "Restore",
+    "DBRestoreTooltip": "Restore Game Settings data to Database set in App Settings",
+
+    "SettingsDBExported": "Settings data has been uploaded!",
+    "SettingsDBExportTitle": "Upload Settings data to Database",
+    "SettingsDBImported": "Settings data has been imported from DB! (A launcher restart is required to apply the imported changes)",
+    "SettingsDBNotSetup": "Database function is not yet enabled. Check app settings!",
+    "SettingsDBNotInitialized": "Database subsystem is not initialized or has failed, check logs/console!",
+
     "OverlayNotInstalledTitle": "Вы не можете использовать эту функцию, так как регион не установлен или требует обновления!",
     "OverlayNotInstalledSubtitle": "Пожалуйста, сперва скачайте/обновите игру на главной странице лаунчера!",
     "OverlayGameRunningTitle": "Игра уже запущена!",
@@ -549,8 +562,16 @@
 
     "ImageBackground": "Настройки фона",
     "VideoBackground": "Настройки видеофона",
+    "VideoBackground_RendererTitle": "Video Background Renderer Settings",
+    "VideoBackground_RendererUseAsyncSwapChain": "Use Asynchronous Direct3D Swap-Chain Renderer",
+    "VideoBackground_RendererUseAsyncSwapChainTooltip1": "Swap-Chain works by swapping the rendering buffer while the frame is being drawn, and then displaying the drawn frames directly to your screen.",
+    "VideoBackground_RendererUseAsyncSwapChainTooltip2": "This renderer can be run without bothering the UI-thread and thus greatly reducing stutters and frame skips while navigating the UI.",
+    "VideoBackground_RendererUseAsyncSwapChainTooltip3": "However, if you enable this renderer with",
+    "VideoBackground_RendererUseAsyncSwapChainTooltip4": "option still enabled, some XAML-composite effects (like Acrylic-blur) might not work as expected.",
+    "VideoBackground_RendererSwapChainPixelFormat": "Direct3D Swap-Chain Pixel Format",
     "VideoBackground_IsEnableAudio": "Включить аудио",
     "VideoBackground_IsEnableAcrylicBackground": "Использовать акриловый эффект при использовании видео фона",
+    "VideoBackground_ForceStaticImageOverVideoBackground": "Force Static Image over Dynamic Background",
     "VideoBackground_AudioVolume": "Громкость аудио",
     "VideoBackground_UseFFmpeg": "Использовать FFmpeg для декодирования видео",
     "VideoBackground_FFmpegVideoDecodingMethod": "Режим декодирования FFmpeg",
@@ -839,8 +860,16 @@
 
     "RightPanelImportTitle1": "Нажмите, чтобы добавить",
     "RightPanelImportTitle2": "или",
-    "RightPanelImportTitle3": "сюда",
-    "RightPanelImportTitle4": "Можно в любое место этой области!"
+    "RightPanelImportTitle3": "",
+    "RightPanelImportTitle4": "Можно в любое место этой области!",
+
+    "Error_NoPluginImported": "No plugin has been imported due to following error:",
+    "Error_AccessDeniedPluginInstall": "Permission was denied while reading or installing the plugin.",
+    "Error_PluginPackageMissingManifest": "The package is missing its manifest or another required file.",
+    "Error_PluginPackageInvalidManifest": "The archive or manifest is invalid.",
+    "Error_IOErrorCannotBeInstalled": "The archive could not be read or installed.",
+    "Error_IOErrorCannotBeRead": "The manifest or one of its referenced files could not be read.",
+    "Error_PluginNotSupportedOrInvalid": "The file is not a valid or supported plugin."
   },
 
   "_Misc": {
@@ -1776,7 +1805,11 @@
     "Honkai Impact 3rd": "Honkai Impact 3rd",
     "Genshin Impact": "Genshin Impact",
     "Honkai: Star Rail": "Honkai: Star Rail",
-    "Zenless Zone Zero": "Zenless Zone Zero"
+    "Zenless Zone Zero": "Zenless Zone Zero",
+    "Petit Planet": "Petit Planet",
+    "Honkai: Nexus Anima": "Honkai: Nexus Anima",
+    "Varsapura": "Varsapura",
+    "Nodusfall": "Nodusfall"
   },
 
   "_GameClientRegions": {
@@ -1815,6 +1848,18 @@
     "AutomaticSystemDecoder": "То же, что и «Автоматически», но для декодирования FFmpeg будет использовать встроенный системный декодер, если он доступен.",
     "ForceSystemDecoder": "FFmpeg будет принудительно использовать встроенный системный декодер вместо доступных в библиотеке FFmpeg. Вам может потребоваться установить дополнительные кодеки Windows Media Foundation для воспроизведения видео в этом режиме, если декодер недоступен или воспроизведение работает некорректно.",
     "ForceFFmpegSoftwareDecoder": "То же, что и «Автоматически», но FFmpeg будет принудительно использовать программный декодер вместо декодеров с аппаратным ускорением."
+  },
+
+  "_DictKvpImageBackgroundPixelFormat": {
+    "RGBA32_Float": "RGB+Alpha Channel (32-bit Float)",
+    "RGBA16_Float": "RGB+Alpha Channel (16-bit Float)",
+    "BGRA8_UInt": "BGR+Alpha Channel (8-bit Unsigned Integer)"
+  },
+
+  "_DictKvpImageBackgroundPixelFormatTooltip": {
+    "RGBA32_Float": "Uses Red-Green-Blue + Alpha Pixel Order with 32-bit floating-point precision and capable to display both SDR and HDR video. However, this mode might be unsupported on most graphics cards.",
+    "RGBA16_Float": "Uses Red-Green-Blue + Alpha Pixel Order with 16-bit floating-point precision and capable to display both SDR and HDR video.",
+    "BGRA8_UInt": "Uses Blue-Green-Red + Alpha Pixel Order with 8-bit Unsigned Integer precision and can only be used to display SDR video."
   },
 
   "_OOBEAgreementMenu": {
@@ -1913,7 +1958,7 @@
     "AdvancedGraphics_SuperScalingQ_Balanced": "Сбалансировано",
     "AdvancedGraphics_SuperScalingQ_Quality": "Качество",
     "AdvancedGraphics_SuperScalingQ_DLAA": "DLAA",
-    "AdvancedGraphics_FrameGeneration": "Frame Generation"
+    "AdvancedGraphics_FrameGeneration": "Генерация Кадров"
   },
 
   "_NotificationToast": {
