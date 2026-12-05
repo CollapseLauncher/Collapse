@@ -861,7 +861,7 @@
     "RightPanelImportTitle1": "Klicke, um die",
     "RightPanelImportTitle2": "oder",
     "RightPanelImportTitle3": "",
-    "RightPanelImportTitle4": "Drop plugin files anywhere in this panel",
+    "RightPanelImportTitle4": "Oder ziehe es einfach in diesen Kasten!",
 
     "Error_NoPluginImported": "No plugin has been imported due to following error:",
     "Error_AccessDeniedPluginInstall": "Permission was denied while reading or installing the plugin.",
