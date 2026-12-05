@@ -297,7 +297,7 @@ namespace Hi3Helper.Shared.Region
                 }
 
                 FileVersionInfo verInfo = FileVersionInfo.GetVersionInfo(AppExecutablePath);
-                return field = verInfo.FileVersion != null ? new Version(verInfo.FileMajorPart, verInfo.FileMinorPart, verInfo.FileBuildPart) : new Version();
+                return field = verInfo.FileVersion != null ? new Version(verInfo.FileMajorPart, verInfo.FileMinorPart, verInfo.FileBuildPart, verInfo.FilePrivatePart) : new Version();
             }
         }
 
