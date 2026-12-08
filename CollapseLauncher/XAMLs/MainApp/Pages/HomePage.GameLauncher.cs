@@ -3,6 +3,7 @@ using CollapseLauncher.DiscordPresence;
 #endif
 using CollapseLauncher.Helper;
 using CollapseLauncher.Helper.Animation;
+using CollapseLauncher.Helper.LauncherApiLoader.HoYoPlay;
 using CollapseLauncher.Helper.Metadata;
 using CollapseLauncher.Helper.StreamUtility;
 using CollapseLauncher.Interfaces;
@@ -20,6 +21,7 @@ using Hi3Helper.Win32.Native.Structs;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
@@ -441,18 +443,28 @@ public partial class HomePage
                 Logger.WriteLine("Game log path is not set! Cannot read game logs!", LogType.Error, saveGameLog);
                 return;
             }
-            var logPath = Path.Combine(gameDirAppDataPath, gameOutputLogName);
+            string logPath = Path.Combine(gameDirAppDataPath, gameOutputLogName);
             if (!Directory.Exists(Path.GetDirectoryName(logPath)))
                 Directory.CreateDirectory(Path.GetDirectoryName(logPath)!);
-                
+
+            List<Task> readLogTasks = [];
+
             if (CurrentGameProperty.GamePreset.GameType == GameNameType.Zenless)
             {
-                var logDir = Path.Combine(CurrentGameProperty.GameVersion.GameDirPath,
-                                          @"ZenlessZoneZero_Data\Persistent\LogDir\");
+                string logDir = Path.Combine(CurrentGameProperty.GameVersion.GameDirPath, @"ZenlessZoneZero_Data\Persistent\LogDir\");
+                string engineLogDir = null;
+                if (CurrentGameLauncherApi is HypApiLoader { LauncherGameConfig.Data: { } hypLauncherConfig } &&
+                    hypLauncherConfig.TryFindByBizOrId(CurrentGameProperty.GameVersion.GameBiz,
+                                                       CurrentGameProperty.GameVersion.GameId,
+                                                       out HypLauncherGameConfigEntry hypLauncherConfigEntry) &&
+                    hypLauncherConfigEntry.GameLogGenDir != null)
+                {
+                    engineLogDir = Path.Combine(Environment.ExpandEnvironmentVariables(hypLauncherConfigEntry.GameLogGenDir), "Player.log");
+                }
 
                 _ = Directory.CreateDirectory(logDir); // Always ensure that the LogDir will always be created.
 
-                var newLog = await FileUtility.WaitForNewFileAsync(logDir, 20000);
+                bool newLog = await FileUtility.WaitForNewFileAsync(logDir, 20000, WatchOutputLog.Token);
                 if (!newLog)
                 {
                     Logger.WriteLine("Cannot get Zenless' log file due to timeout! Your computer too fast XD",
@@ -460,9 +472,15 @@ public partial class HomePage
                     return;
                 }
 
-                var logPat = FileUtility.GetLatestFile(logDir, "NAP_*.log");
+                string logPat = FileUtility.GetLatestFile(logDir, "NAP_*.log");
 
                 if (!string.IsNullOrEmpty(logPat)) logPath = logPat;
+                if (!string.IsNullOrEmpty(engineLogDir))
+                {
+                    readLogTasks.Add(TailLogFileFromPathAsync(engineLogDir,
+                                                              saveGameLog,
+                                                              token: WatchOutputLog.Token));
+                }
             }
             else
             {
@@ -472,30 +490,29 @@ public partial class HomePage
                     FileUtility.RenameFileWithPrefix(logPath, "-old", true);
                 } 
             }
-                
-            Logger.WriteLine($"Reading Game's log file from {logPath}", LogType.Default, saveGameLog);
-
-            await using FileStream fs =
-                new FileStream(logPath, FileMode.OpenOrCreate, FileAccess.Read, FileShare.ReadWrite);
-            using StreamReader reader = new StreamReader(fs);
 
             bool requireWindowExclusivePayload =
                 CurrentGameProperty.GameSettings?.SettingsCollapseScreen.UseExclusiveFullscreen ?? false;
 
-            while (true)
-            {
-                while (await reader.ReadLineAsync(WatchOutputLog.Token) is {} line)
-                {
-                    if (requireWindowExclusivePayload && line == "MoleMole.MonoGameEntry:Awake()")
-                    {
-                        StartExclusiveWindowPayload();
-                        requireWindowExclusivePayload = false;
-                    }
+            readLogTasks.Add(TailLogFileFromPathAsync(logPath,
+                                                      saveGameLog,
+                                                      requireWindowExclusivePayload
+                                                          ? ExclusiveWindowPayloadReader
+                                                          : null,
+                                                      token: WatchOutputLog.Token)
+                            );
 
-                    Logger.WriteLine(line!, LogType.Game, saveGameLog);
+            await Task.WhenAll(readLogTasks);
+
+            void ExclusiveWindowPayloadReader(string line)
+            {
+                if (!requireWindowExclusivePayload || line != "MoleMole.MonoGameEntry:Awake()")
+                {
+                    return;
                 }
 
-                await Task.Delay(100, WatchOutputLog.Token);
+                StartExclusiveWindowPayload();
+                Interlocked.Exchange(ref requireWindowExclusivePayload, false);
             }
         }
         catch (OperationCanceledException)
@@ -507,6 +524,31 @@ public partial class HomePage
             await SentryHelper.ExceptionHandlerAsync(ex, SentryHelper.ExceptionType.UnhandledOther);
             Logger.WriteLine($"There were a problem in Game Log Reader\r\n{ex}", LogType.Error);
         }
+    }
+
+    private static async Task TailLogFileFromPathAsync(string            path,
+                                                       bool              isCopyToLauncherLog,
+                                                       Action<string>?   lineConsumer  = null,
+                                                       int               waitPoolingMs = 200,
+                                                       CancellationToken token         = default)
+    {
+        Logger.WriteLine($"Reading Game's log file from {path}", LogType.Default, isCopyToLauncherLog);
+        await using FileStream fs = new(path, FileMode.OpenOrCreate, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using StreamReader reader = new(fs);
+
+        while (true)
+        {
+            token.ThrowIfCancellationRequested();
+            while (await reader.ReadLineAsync(token) is { } line)
+            {
+                lineConsumer?.Invoke(line);
+                Logger.WriteLine(line, LogType.Game, isCopyToLauncherLog);
+            }
+
+            await Task.Delay(waitPoolingMs, token);
+        }
+
+        // ReSharper disable once FunctionNeverReturns
     }
     #endregion
 
