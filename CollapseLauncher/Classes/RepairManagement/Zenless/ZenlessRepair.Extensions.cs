@@ -185,7 +185,7 @@ namespace CollapseLauncher
             }
 
             int indexOf;
-            if (!alternativeHashSet.TryGetValue(relTypeRelativePath, out _, out FilePropertiesRemote? existingValue) || (indexOf = assetIndex.IndexOf(existingValue)) < -1)
+            if (!alternativeHashSet.TryGetValue(relTypeRelativePath, out _, out FilePropertiesRemote? existingValue) || (indexOf = assetIndex.IndexOf(existingValue)) < 0)
             {
                 return asRemoteProperty;
             }
