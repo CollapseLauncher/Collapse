@@ -25,7 +25,7 @@ namespace CollapseLauncher.Helper
         public static string? GetLatestFile(string directoryPath, string searchPattern = "*.*")
         {
             var directoryInfo = new DirectoryInfo(directoryPath);
-            var latestFile = directoryInfo.GetFiles(searchPattern)
+            var latestFile = directoryInfo.EnumerateFiles(searchPattern)
                                           .OrderByDescending(f => f.LastWriteTime)
                                           .FirstOrDefault();
             return latestFile?.FullName;
@@ -36,19 +36,21 @@ namespace CollapseLauncher.Helper
         /// </summary>
         /// <param name="directoryPath">Directory of a path you want to monitor</param>
         /// <param name="timeoutMilliseconds">Time you want to keep waiting for a file to spawn</param>
+        /// <param name="token">Cancellation Token to cancel the event operations</param>
         /// <returns>True if a new file is found, and false if it timed out</returns>
-        public static async Task<bool> WaitForNewFileAsync(string directoryPath, int timeoutMilliseconds)
+        public static async Task<bool> WaitForNewFileAsync(string directoryPath, int timeoutMilliseconds, CancellationToken token)
         {
-            var tcs     = new TaskCompletionSource<string>();
-            var cts     = new CancellationTokenSource(timeoutMilliseconds);
-            var watcher = new FileSystemWatcher(directoryPath);
+            var tcs        = new TaskCompletionSource<string>();
+            var timeoutCts = new CancellationTokenSource(timeoutMilliseconds);
+            var coopCts    = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token, token);
+            var watcher    = new FileSystemWatcher(directoryPath);
 
             watcher.Filter              =  "*.*";
             watcher.NotifyFilter        =  NotifyFilters.FileName | NotifyFilters.CreationTime;
             watcher.Created             += (_, e) => tcs.TrySetResult(e.FullPath);
             watcher.EnableRaisingEvents =  true;
 
-            await using (cts.Token.Register(() => tcs.TrySetCanceled()))
+            await using (coopCts.Token.Register(() => tcs.TrySetCanceled()))
             {
                 try
                 {
