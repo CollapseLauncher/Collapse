@@ -1,4 +1,6 @@
 ﻿using CollapseLauncher.Extension;
+using CollapseLauncher.Helper;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Windows.Foundation;
@@ -43,6 +45,16 @@ namespace CollapseLauncher.XAMLs.Theme.ContentDialog
                 ContentDialogTheme.Error => "",
                 _ => ""
             };
+
+            Loaded += OnLoadedOnce;
+        }
+
+        private void OnLoadedOnce(object sender, RoutedEventArgs args)
+        {
+            Loaded -= OnLoadedOnce;
+            if (Locale.Current.Lang?.LanguageID is not { Length: > 0 }) return;
+
+            this.BindProperty(FrameworkElement.LanguageProperty, Locale.Current, "Lang.LanguageID");
         }
 
         public new IAsyncOperation<ContentDialogResult> ShowAsync()

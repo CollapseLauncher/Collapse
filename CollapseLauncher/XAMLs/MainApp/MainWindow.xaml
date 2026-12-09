@@ -9,7 +9,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         SizeChanged="MainWindow_OnSizeChanged"
         mc:Ignorable="d">
-    <Grid>
+    <Grid Language="{x:Bind helper:Locale.Current.Lang.LanguageID, Mode=OneWay}">
         <Grid.Resources>
             <ThemeShadow x:Name="SharedThemeShadow" />
         </Grid.Resources>
