@@ -1,7 +1,9 @@
-﻿using Microsoft.UI.Xaml;
+using CollapseLauncher.Helper;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media;
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Windows.Foundation;
@@ -117,6 +119,14 @@ namespace CollapseLauncher.XAMLs.Theme
         public CompressedTextBlock()
         {
             Children.Add(_contentTextBlock);
+            Loaded += (_, _) => InvalidateText();
+        }
+
+        private static bool IsCompressionEnabled()
+        {
+            string? languageId = Locale.Current.Lang?.LanguageID;
+            return languageId is not null &&
+                   languageId.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
         }
 
         private bool CheckCompressMark(string marks, char ch)
@@ -137,6 +147,13 @@ namespace CollapseLauncher.XAMLs.Theme
         {
             _contentTextBlock.Inlines.Clear();
             if (Text.Length <= 0) return;
+
+            if (!IsCompressionEnabled())
+            {
+                _contentTextBlock.Inlines.Add(new Run { Text = Text });
+                _contentTextBlock.Translation = new Vector3();
+                return;
+            }
 
             var lastChar = Text[0];
             var isLastOpenMark = CheckCompressMark(OpenMarks, lastChar);
