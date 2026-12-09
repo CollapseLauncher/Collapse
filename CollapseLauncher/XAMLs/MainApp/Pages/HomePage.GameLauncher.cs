@@ -256,6 +256,10 @@ public partial class HomePage
             PInvoke.CloseHandle(pi.hProcess);
             PInvoke.CloseHandle(pi.hThread);
 
+            // The parent process is not us, so the new process cannot set the foreground window on its own.
+            // Allow it explicitly, so it can bring its own window to the front.
+            PInvoke.AllowSetForegroundWindow((int) pi.dwProcessId);
+
             return (int) pi.dwProcessId;
         }
         finally
