@@ -20,8 +20,6 @@ namespace Hi3Helper.Data
 
     public static class SteamTool
     {
-        // Reference:
-        // https://stackoverflow.com/a/67679123
         public static List<AppInfo> GetSteamApps(List<string> steamLibs)
         {
             List<AppInfo> apps = [];
