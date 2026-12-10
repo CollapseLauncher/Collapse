@@ -46,7 +46,7 @@ public sealed class LoggerConsole : LoggerBase
     public static void AllocateConsole(string? titleName = null)
     {
         bool isConsoleApp = ConsoleWindow != nint.Zero;
-        if (!isConsoleApp && PInvoke.Kernel32.AttachConsole(0xFFFFFFFF) == 0)
+        if (!isConsoleApp && !IsConsoleAttached() && PInvoke.Kernel32.AttachConsole(0xFFFFFFFF) == 0)
         {
             if (PInvoke.Kernel32.AllocConsole() == 0)
             {
@@ -91,6 +91,13 @@ public sealed class LoggerConsole : LoggerBase
             Console.WriteLine($"[ERROR] Failed to set console title or icon: \r\n{ex}");
         }
     }
+
+    private static unsafe bool IsConsoleAttached()
+    {
+        uint* processList = stackalloc uint[1];
+        return PInvoke.Kernel32.GetConsoleProcessList(processList, 1) != 0;
+    }
+
     #endregion
 
     #region Logging Methods
