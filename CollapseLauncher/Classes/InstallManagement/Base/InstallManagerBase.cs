@@ -2427,26 +2427,31 @@ namespace CollapseLauncher.InstallManager.Base
             // Assign Steam ID
             int steamID = GameVersionManager.GamePreset.SteamGameID ?? 0;
 
-            // Try get the list of Steam Libs and Apps
-            List<string> steamLibsList = SteamTool.GetSteamLibs();
-            if (steamLibsList == null)
+            // Steam probing is environment discovery: it must never block the install / auto-scan flow.
+            try
             {
+                List<string> steamLibsList = SteamTool.GetSteamLibs();
+                if (steamLibsList == null)
+                {
+                    return false;
+                }
+
+                AppInfo? steamAppInfo = SteamTool.GetSteamApps(steamLibsList)
+                                                    .FirstOrDefault(x => x.Id == steamID);
+                if (steamAppInfo == null)
+                {
+                    return false;
+                }
+
+                OutputPath = steamAppInfo.GameRoot;
+                return true;
+            }
+            catch (Exception e)
+            {
+                Logger.WriteLine($"[TryGetExistingSteamPath] Failed to probe the Steam installation: {e}",
+                                 LogType.Warning, true);
                 return false;
             }
-
-            List<AppInfo> steamAppList = SteamTool.GetSteamApps(steamLibsList);
-            AppInfo? steamAppInfo = steamAppList.FirstOrDefault(x => x.Id == steamID);
-
-            // If the app info is not null, then assign OutputPath to the game path
-            if (steamAppInfo == null)
-            {
-                return false;
-            }
-
-            OutputPath = steamAppInfo.GameRoot;
-            return true;
-
-            // If none of them has it, then return false
         }
 
         private bool TryGetExistingBHI3LPath(ref string OutputPath)
