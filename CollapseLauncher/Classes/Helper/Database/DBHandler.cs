@@ -41,16 +41,65 @@ internal static class DbHandler
         get
         {
             if (!string.IsNullOrEmpty(field)) return field;
-            field = DbConfig.DbUrl;
+
+            string? stored = DbConfig.DbUrl;
+            field = NormalizeUri(stored);
+
+            if (!string.Equals(field, stored, StringComparison.Ordinal))
+            {
+                DbConfig.DbUrl = field;
+            }
+
             return field;
         }
         set
         {
-            if (value != field) IsInitialized = false; // Force first init if value changed
-                
-            field          = value;
-            DbConfig.DbUrl = value;
-            IsInitialized   = false;
+            string? normalized = NormalizeUri(value);
+            if (normalized != field) IsInitialized = false; // Force first init if value changed
+
+            field          = normalized;
+            DbConfig.DbUrl = normalized;
+            IsInitialized  = false;
+        }
+    }
+
+    /// Rewrites a database URL into a form Libsql.Client accepts (http/https/ws/wss/file), since
+    /// Turso hands out <c>libsql://</c> URLs. Idempotent.
+    internal static string? NormalizeUri(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return value;
+
+        string trimmed = value.Trim();
+        if (trimmed is "" or ":memory:") return trimmed;
+
+        int authoritySep = trimmed.IndexOf("://", StringComparison.Ordinal);
+        if (authoritySep > 0)
+        {
+            return trimmed.AsSpan(0, authoritySep).Equals("libsql", StringComparison.OrdinalIgnoreCase)
+                ? "https" + trimmed[authoritySep..]
+                : trimmed;
+        }
+
+        if (!System.Uri.TryCreate(trimmed, UriKind.Absolute, out System.Uri? parsed))
+            return "https://" + trimmed;
+
+        return parsed.Scheme switch
+        {
+            "http" or "https" or "ws" or "wss" or "file" => trimmed,
+            "libsql" => ToHttps(parsed, trimmed),
+            _ => "https://" + trimmed
+        };
+    }
+
+    private static string ToHttps(System.Uri parsed, string trimmed)
+    {
+        try
+        {
+            return new UriBuilder(parsed) { Scheme = "https" }.Uri.ToString();
+        }
+        catch (UriFormatException)
+        {
+            return "https://" + trimmed[(trimmed.IndexOf(':') + 1)..];
         }
     }
         
