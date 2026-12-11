@@ -36,10 +36,10 @@
         <PackageReference Include="CommunityToolkit.Common" Version="8.4.2" />
         <PackageReference Include="Microsoft.Graphics.Win2D" Version="1.4.0" />
         <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
-        <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
+        <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
         <PackageReference Include="Microsoft.Windows.CsWinRT" Version="2.3.1" />
-        <PackageReference Include="CommunityToolkit.WinUI.Media" Version="8.3.261203" />
-        <PackageReference Include="CommunityToolkit.WinUI.Extensions" Version="8.3.261203" />
+        <PackageReference Include="CommunityToolkit.WinUI.Media" Version="8.3.261208" />
+        <PackageReference Include="CommunityToolkit.WinUI.Extensions" Version="8.3.261208" />
     </ItemGroup>
 
     <ItemGroup>
