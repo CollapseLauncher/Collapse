@@ -93,9 +93,9 @@ public partial class SpeedLimiterService : NotifyPropertyChanged
     private const string SetSharedThrottleBytesExportName = "ThrottleServiceSetSharedThrottleBytes";
     private const string GetSharedThrottleBytesExportName = "ThrottleServiceGetSharedThrottleBytes";
     private const string AddBytesOrWaitAsyncExportName    = "ThrottleServiceAddBytesOrWaitAsync";
-    private const string AllocContextExportName           = "AllocContext";
-    private const string FreeContextExportName            = "FreeContext";
-    private const string GetVersionExportName             = "GetVersion";
+    private const string AllocContextExportName           = "ThrottleServiceAllocContext";
+    private const string FreeContextExportName            = "ThrottleServiceFreeContext";
+    private const string GetVersionExportName             = "ThrottleServiceGetVersion";
 
     public static SpeedLimiterService Shared { get; } = new();
 
