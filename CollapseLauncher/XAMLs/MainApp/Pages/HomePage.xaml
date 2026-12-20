@@ -675,11 +675,13 @@
                                                                          IsCacheEnabled="True"
                                                                          Source="{Binding QrImage.ImageUrl, FallbackValue={x:Null}, Converter={StaticResource UrlToCachedImagePathConverter}}" />
                                                         <TextBlock Grid.Row="1"
+                                                                   MaxWidth="160"
                                                                    Margin="0,0,0,8"
                                                                    HorizontalAlignment="Center"
                                                                    FontWeight="Bold"
                                                                    Foreground="Black"
                                                                    Text="{Binding QrDescription}"
+                                                                   FontSize="12"
                                                                    TextAlignment="Center"
                                                                    TextWrapping="Wrap"
                                                                    Visibility="{Binding QrDescription, Converter={StaticResource NullableVisibilityConverter}}" />
