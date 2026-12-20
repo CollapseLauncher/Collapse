@@ -1363,7 +1363,7 @@
                                     <imageex:ImageEx VerticalAlignment="Center"
                                                      extension:UIElementExtensions.CursorType="Hand"
                                                      EnableLazyLoading="True"
-                                                     IsCacheEnabled="False"
+                                                     IsCacheEnabled="True"
                                                      PlaceholderSource="ms-appx:///Assets/Images/PageBackground/default.png"
                                                      PointerPressed="OpenImageLinkFromTag"
                                                      Source="{Binding Image.ImageUrl, Mode=OneWay, FallbackValue={x:Null}, Converter={StaticResource UrlToCachedImagePathConverter}}"
