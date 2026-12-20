@@ -675,11 +675,13 @@
                                                                          IsCacheEnabled="True"
                                                                          Source="{Binding QrImage.ImageUrl, FallbackValue={x:Null}, Converter={StaticResource UrlToCachedImagePathConverter}}" />
                                                         <TextBlock Grid.Row="1"
+                                                                   MaxWidth="160"
                                                                    Margin="0,0,0,8"
                                                                    HorizontalAlignment="Center"
                                                                    FontWeight="Bold"
                                                                    Foreground="Black"
                                                                    Text="{Binding QrDescription}"
+                                                                   FontSize="12"
                                                                    TextAlignment="Center"
                                                                    TextWrapping="Wrap"
                                                                    Visibility="{Binding QrDescription, Converter={StaticResource NullableVisibilityConverter}}" />
@@ -1361,7 +1363,7 @@
                                     <imageex:ImageEx VerticalAlignment="Center"
                                                      extension:UIElementExtensions.CursorType="Hand"
                                                      EnableLazyLoading="True"
-                                                     IsCacheEnabled="False"
+                                                     IsCacheEnabled="True"
                                                      PlaceholderSource="ms-appx:///Assets/Images/PageBackground/default.png"
                                                      PointerPressed="OpenImageLinkFromTag"
                                                      Source="{Binding Image.ImageUrl, Mode=OneWay, FallbackValue={x:Null}, Converter={StaticResource UrlToCachedImagePathConverter}}"

@@ -309,11 +309,9 @@ public partial class PluginInfo : INotifyPropertyChanged, IDisposable
         {
             return;
         }
-
-        if (!Handle.TryGetExportUnsafe("RegisterSpeedThrottlerService", out nint callP))
-        {
-            return;
-        }
+        
+        SpeedLimiterService.GetVersion(out int major, out int minor, out int build, out int revision);
+        GameVersion libVersion = new(major, minor, build, revision);
 
         nint addOrWaitCallbackP = isEnable
             ? SpeedLimiterService.AddBytesOrWaitAsyncDelegatePtr
@@ -323,12 +321,42 @@ public partial class PluginInfo : INotifyPropertyChanged, IDisposable
             ? SpeedLimiterService.GetSharedThrottleBytesDelegatePtr
             : nint.Zero;
 
-        HResult hr = ((delegate* unmanaged[Cdecl]<nint, nint, HResult>)callP)(addOrWaitCallbackP, getSharedThrottledBytesP);
-        if (Marshal.GetExceptionForHR(hr) is { } exception)
+        nint allocContextCallbackP = isEnable
+            ? SpeedLimiterService.AllocContextDelegatePtr
+            : nint.Zero;
+
+        nint freeContextCallbackP = isEnable
+            ? SpeedLimiterService.FreeContextDelegatePtr
+            : nint.Zero;
+
+        HResult hr = 0;
+
+        try
         {
-            Logger.WriteLine($"[PluginInfo] Plugin: {Name} failed to register speed throttler service with error code: {hr} {exception}",
-                                LogType.Error,
-                                true);
+            if (Handle.TryGetExportUnsafe("RegisterSpeedThrottlerService2", out nint callV2P))
+            {
+                hr = ((delegate* unmanaged[Cdecl]<nint, nint, nint, nint, GameVersion, HResult>)callV2P)
+                    (addOrWaitCallbackP, getSharedThrottledBytesP, allocContextCallbackP, freeContextCallbackP, libVersion);
+
+                if (hr == 0)
+                    return;
+            }
+
+            if (!Handle.TryGetExportUnsafe("RegisterSpeedThrottlerService", out nint callP))
+            {
+                return;
+            }
+
+            hr = ((delegate* unmanaged[Cdecl]<nint, nint, HResult>)callP)(addOrWaitCallbackP, getSharedThrottledBytesP);
+        }
+        finally
+        {
+            if (Marshal.GetExceptionForHR(hr) is { } exception)
+            {
+                Logger.WriteLine($"[PluginInfo] Plugin: {Name} failed to register speed throttler service with error code: {hr} {exception}",
+                                 LogType.Error,
+                                 true);
+            }
         }
     }
 

@@ -81,12 +81,50 @@ namespace CollapseLauncher
                     }
                 }
 
+                // Deduplicate first, the exclusion filter below relies on the res entry surviving.
+                DeduplicateAssetIndex(assetIndex);
                 FilterExcludedAssets(assetIndex);
             }
             finally
             {
                 hashSet.Clear();
             }
+        }
+        #endregion
+
+        #region Duplicate Removal
+        // Keep the last entry of each local path: the res manifest is enumerated after the main
+        // manifest, and its entry is the one which carries the package matching ids.
+        private void DeduplicateAssetIndex(List<FilePropertiesRemote> assetList)
+        {
+            if (assetList.Count < 2)
+            {
+                return;
+            }
+
+            HashSet<string> seenPaths = new(assetList.Count, StringComparer.OrdinalIgnoreCase);
+            List<FilePropertiesRemote> deduplicatedList = new(assetList.Count);
+            for (int i = assetList.Count - 1; i >= 0; i--)
+            {
+                FilePropertiesRemote asset = assetList[i];
+                if (seenPaths.Add(asset.N))
+                {
+                    deduplicatedList.Add(asset);
+                }
+            }
+
+            if (deduplicatedList.Count == assetList.Count)
+            {
+                return;
+            }
+
+            deduplicatedList.Reverse();
+
+            int removedCount = assetList.Count - deduplicatedList.Count;
+            assetList.Clear();
+            assetList.AddRange(deduplicatedList);
+
+            Logger.WriteLine($"[ZenlessRepair::DeduplicateAssetIndex] Removed {removedCount} duplicated asset path(s) from the asset index", LogType.Warning, true);
         }
         #endregion
 

@@ -1,3 +1,4 @@
+﻿using CollapseLauncher.Helper;
 using Hi3Helper.Log;
 using Hi3Helper.Win32.Native.Enums;
 using Hi3Helper.Win32.Native.LibraryImport;
@@ -34,6 +35,7 @@ internal sealed partial class TrayMenuHost(MenuFlyout menu, ShellTrayIcon icon, 
         var anchor = (FrameworkElement)window.Content;
         anchor.RequestedTheme = theme;
         anchor.FlowDirection = flowDirection;
+        anchor.Language = Locale.Current.Lang?.LanguageID ?? string.Empty;
 
         NativeRect rect = GetAnchorRect(icon.Id, point);
         // Only the windowed flyout should occupy screen space.

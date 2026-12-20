@@ -14,7 +14,7 @@ set RuntimeLibrary=MultiThreaded
 :: 
 :: Or use the one below if you're using MSVC.
 :: set CXXFLAGS=/GL
-:: set CFLAGS=-/GL
+:: set CFLAGS=/GL
 :: set LDFLAGS=/LTCG /GENPROFILE
 :: 
 :: Or if you wanted to disable LTO either for both of them, use this
@@ -100,7 +100,7 @@ goto :COMPLETE
 :: Building functions - libheif
 :Build_libheif
     title=Building libheif dependencies - dav1d
-    git clone --recursive https://code.videolan.org/videolan/dav1d
+    git clone --recursive https://github.com/videolan/dav1d
     cd dav1d
     git fetch --all && git pull --all
     if /I not "%Toolchain%" EQU "" (

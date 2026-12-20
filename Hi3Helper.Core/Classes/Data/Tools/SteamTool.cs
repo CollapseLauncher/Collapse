@@ -3,8 +3,6 @@ using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text;
-using System.Text.RegularExpressions;
 // ReSharper disable StringLiteralTypo
 // ReSharper disable LoopCanBeConvertedToQuery
 
@@ -17,28 +15,55 @@ namespace Hi3Helper.Data
         public string SteamUrl { get; internal set; }
         public string Manifest { get; internal set; }
         public string GameRoot { get; internal set; }
-        public string Executable { get; internal set; }
         public string InstallDir { get; internal set; }
     }
 
-    public static partial class SteamTool
+    public static class SteamTool
     {
-        // Reference:
-        // https://stackoverflow.com/a/67679123
         public static List<AppInfo> GetSteamApps(List<string> steamLibs)
         {
             List<AppInfo> apps = [];
-            for (var index = 0; index < steamLibs!.Count; index++)
+            if (steamLibs == null)
             {
-                var lib             = steamLibs![index];
-                var appMetaDataPath = Path.Combine(lib!, "SteamApps");
-                foreach (var file in Directory.EnumerateFiles(appMetaDataPath, "*.acf"))
+                return apps;
+            }
+
+            for (var index = 0; index < steamLibs.Count; index++)
+            {
+                var lib = steamLibs[index];
+                if (string.IsNullOrEmpty(lib))
                 {
-                    var appInfo = GetAppInfo(file);
-                    if (appInfo != null)
+                    continue;
+                }
+
+                try
+                {
+                    var appMetaDataPath = Path.Combine(lib, "SteamApps");
+
+                    // Lazy enumeration: a missing/inaccessible folder throws during iteration.
+                    foreach (var file in Directory.EnumerateFiles(appMetaDataPath, "*.acf"))
                     {
-                        apps.Add(appInfo);
+                        AppInfo appInfo;
+                        try
+                        {
+                            appInfo = GetAppInfo(file);
+                        }
+                        catch (Exception e)
+                        {
+                            // A bad manifest must not abort the whole scan.
+                            Logger.WriteLine($"Failed to read Steam manifest {file}: {e}", LogType.Warning, true);
+                            continue;
+                        }
+
+                        if (appInfo != null)
+                        {
+                            apps.Add(appInfo);
+                        }
                     }
+                }
+                catch (Exception e)
+                {
+                    Logger.WriteLine($"Failed to enumerate Steam manifests in {lib}: {e}", LogType.Warning, true);
                 }
             }
 
@@ -48,136 +73,56 @@ namespace Hi3Helper.Data
             return apps;
         }
 
-        [GeneratedRegex("""
-                        \s*"(?<key>\w+)"\s+"(?<val>.*)"
-                        """, RegexOptions.NonBacktracking)]
-        public static partial Regex GetAppInfoKeyValueMatch();
-
         public static AppInfo GetAppInfo(string appMetaFile)
         {
-            var                        fileDataLines = File.ReadAllLines(appMetaFile!);
-            Dictionary<string, string> dic           = new(StringComparer.OrdinalIgnoreCase);
-
 #if DEBUG
             Logger.WriteLine($"Reading .acf Steam file: {appMetaFile}");
 #endif
 
-            foreach (var line in fileDataLines)
+            if (!SteamKeyValuesParser.TryParseFile(appMetaFile, out SteamKeyValues root) || !root.IsObject)
             {
-                var match = GetAppInfoKeyValueMatch().Match(line);
-                if (!match.Success)
-                {
-                    continue;
-                }
-
-                var key = match.Groups["key"].Value;
-                var val = match.Groups["val"].Value;
-#if DEBUG
-                Logger.WriteLine($"    AppInfo key: {key} val: {val}");
-#endif
-                dic[key] = val;
-            }
-
-            if (dic.Keys.Count <= 0)
-            {
+                Logger.WriteLine($"Skipping unreadable Steam manifest: {appMetaFile}", LogType.Warning, true);
                 return null;
             }
 
-            var appInfo    = new AppInfo();
-            var appId      = dic["appid"];
-            var name       = dic["name"];
-            var installDir = dic["installDir"];
+#if DEBUG
+            foreach (SteamKeyValues child in root.Children)
+            {
+                Logger.WriteLine($"    AppInfo key: {child.Key} val: {child.Value}");
+            }
+#endif
 
-            var path        = Path.GetDirectoryName(appMetaFile);
-            var libGameRoot = Path.Combine(path!, "common", installDir!);
+            var appId      = root.GetValue("appid");
+            var name       = root.GetValue("name");
+            var installDir = root.GetValue("installdir");
+
+            if (appId == null || name == null || installDir == null || !int.TryParse(appId, out int parsedAppId))
+            {
+                Logger.WriteLine($"Skipping malformed Steam manifest: {appMetaFile}", LogType.Warning, true);
+                return null;
+            }
+
+            var path = Path.GetDirectoryName(appMetaFile);
+            if (string.IsNullOrEmpty(path))
+            {
+                Logger.WriteLine($"Skipping Steam manifest with an unresolvable directory: {appMetaFile}", LogType.Warning, true);
+                return null;
+            }
+
+            var libGameRoot = Path.Combine(path, "common", installDir);
 
             if (!Directory.Exists(libGameRoot)) return null;
 
-            appInfo.Id         = int.Parse(appId!);
-            appInfo.Name       = name;
-            appInfo.Manifest   = appMetaFile;
-            appInfo.GameRoot   = libGameRoot;
-            appInfo.InstallDir = installDir;
-            appInfo.SteamUrl   = $"steam://runsteamid/{appId}";
-            appInfo.Executable = GetExecutable(appInfo);
-
-            return appInfo;
-        }
-
-        private static string _appInfoText;
-        public static string GetExecutable(AppInfo appInfo)
-        {
-            if (_appInfoText == null)
+            return new AppInfo
             {
-                var appInfoFile = Path.Combine(GetSteamPath()!, "appcache", "appinfo.vdf");
-                var bytes = File.ReadAllBytes(appInfoFile);
-                _appInfoText = Encoding.UTF8.GetString(bytes);
-            }
-            var startIndex = 0;
-            int maxTries = 50;
-            var fullName = "";
-
-            do
-            {
-                var startOfDataArea =
-                    _appInfoText.IndexOf("\0\x01" + $"name\0{appInfo!.Name}\0", startIndex, StringComparison.Ordinal);
-                
-                if (startOfDataArea < 0 && maxTries == 50) startOfDataArea = 
-                    _appInfoText.IndexOf("\0\x01" + $"gamedir\0{appInfo!.Name}\0", startIndex, StringComparison.Ordinal); //Alternative1
-                
-                if (startOfDataArea < 0 && maxTries == 50) startOfDataArea = 
-                    _appInfoText.IndexOf("\0\x01" + $"name\0{appInfo!.Name}\0",    startIndex, StringComparison.Ordinal); //Alternative2
-                
-                if (startOfDataArea > 0)
-                {
-                    startIndex = startOfDataArea + 10;
-                    int nextLaunch = -1;
-                    do
-                    {
-                        var executable = _appInfoText.IndexOf("\0\x01" + "executable\0", startOfDataArea, StringComparison.Ordinal);
-                        if (executable > -1 && nextLaunch == -1)
-                        {
-                            nextLaunch = _appInfoText.IndexOf("\0\x01" + "launch\0", executable, StringComparison.Ordinal);
-                        }
-
-                        if ((nextLaunch <= 0 || executable < nextLaunch) && executable > 0)
-                        {
-                            executable += 10;
-                            string filename = "";
-                            while (_appInfoText[executable] != '\x00')
-                            {
-                                filename += _appInfoText[executable];
-                                executable++;
-                            }
-                            if (filename.Contains("://"))
-                            {
-                                //EA or other external
-                                return filename; //Need to use other means to grab the EXE here.
-                            }
-
-                            fullName = Path.Combine(appInfo.GameRoot!, filename);
-
-                            startOfDataArea = executable + 1;
-                            startIndex      = startOfDataArea + 10;
-                        }
-                        else
-                        {
-                            break;
-                        }
-                    }
-                    while (!File.Exists(fullName) && maxTries-- > 0);
-                }
-                else
-                {
-                    return null;
-                }
-            } while (!File.Exists(fullName) && maxTries-- > 0);
-
-            return File.Exists(fullName) ? fullName : null;
+                Id         = parsedAppId,
+                Name       = name,
+                Manifest   = appMetaFile,
+                GameRoot   = libGameRoot,
+                InstallDir = installDir,
+                SteamUrl   = $"steam://runsteamid/{parsedAppId}"
+            };
         }
-
-        [GeneratedRegex("""(?<path>\w:\\\\.*)""", RegexOptions.NonBacktracking)]
-        public static partial Regex GetLibraryPathMatch();
 
         public static List<string> GetSteamLibs()
         {
@@ -191,26 +136,31 @@ namespace Hi3Helper.Data
             }
 
             var listFile = Path.Combine(steamPath, @"steamapps\libraryfolders.vdf");
-            if (!File.Exists(listFile))
+            if (!SteamKeyValuesParser.TryParseFile(listFile, out SteamKeyValues root) || !root.IsObject)
             {
                 Logger.WriteLine("LibraryFolder.vdf not found. If you think this is an error report it on our GitHub.", LogType.Error, true);
                 return null;
             }
 
-            var lines = File.ReadAllLines(listFile);
-            foreach (var line in lines)
+            // The main Steam directory is listed here too, so de-duplicate by normalized path.
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { NormalizeLibPath(steamPath) };
+
+            foreach (SteamKeyValues library in root.Children)
             {
-                var match = GetLibraryPathMatch().Match(line);
-                if (!match.Success)
+                var path = library.GetValue("path");
+                if (string.IsNullOrEmpty(path))
                 {
                     continue;
                 }
-
-                var path = match.Groups["path"].Value.Replace(@"\\", @"\");
 #if DEBUG
                 Logger.WriteLine($"Checking Steam Lib Path: {path}", LogType.Debug, true);
 #endif
                 if (!Directory.Exists(path))
+                {
+                    continue;
+                }
+
+                if (!seen.Add(NormalizeLibPath(path)))
                 {
                     continue;
                 }
@@ -220,6 +170,18 @@ namespace Hi3Helper.Data
                 libraries.Add(path);
             }
             return libraries;
+        }
+
+        private static string NormalizeLibPath(string path)
+        {
+            try
+            {
+                return Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+            }
+            catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException)
+            {
+                return path;
+            }
         }
 
         private static string GetSteamPath()
