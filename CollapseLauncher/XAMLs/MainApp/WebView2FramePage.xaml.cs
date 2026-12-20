@@ -43,7 +43,28 @@ namespace CollapseLauncher
         {
             try
             {
-                Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER", Path.Combine(AppGameFolder, "_webView2"));
+                // Set WebView2 user data folder.
+                // Note: Since we unnotice the changes introduced by Microsoft, the WebView2 runtime runs on top of the
+                //       "AppExecutableDir\CollapseLauncher.exe.WebView2" directory by default starting from v1.8.
+                //       This causes the previous directory that we decided, "AppGameFolder\_webView2" went ignored.
+                //
+                //       And so, in-order to avoid users to get its user data reset, we decided to first check whether the
+                //       default directory "AppExecutableDir\CollapseLauncher.exe.WebView2" exists. If not, then we went back
+                //       to the location we were supposed to.
+                string webViewUserDataDir = Path.Combine(AppExecutableDir, $"{AppExecutableName}.WebView2");
+                if (!Directory.Exists(webViewUserDataDir))
+                {
+                    // Going back to our previous directory location.
+                    webViewUserDataDir = Path.Combine(AppGameFolder, "_webView2");
+                }
+
+                Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER", webViewUserDataDir); // Set by EnvVar as fallback (for good measure)
+
+                // >= v1.8 version introduced this. Now requires to set the user data dir into CoreWebView2Environment
+                CoreWebView2Environment env = await CoreWebView2Environment
+                   .CreateWithOptionsAsync(null,
+                                           webViewUserDataDir,
+                                           options: null);
                 
                 _webView2Runtime = new WebView2
                 {
@@ -57,7 +78,7 @@ namespace CollapseLauncher
                 
                 WebViewWindowTitle.Text = Locale.Current.Lang?._MainPage?.Initializing;
                 
-                await _webView2Runtime.EnsureCoreWebView2Async();
+                await _webView2Runtime.EnsureCoreWebView2Async(env);
                 
                 WebView2WindowContainer.Children.Clear();
                 WebView2WindowContainer.Children.Add(_webView2Runtime);
@@ -84,28 +105,28 @@ namespace CollapseLauncher
         {
             BindingOperations.SetBinding(WebView2BackBtn, IsEnabledProperty, new Binding
             {
-                Source = _webView2Runtime,
-                Path = new PropertyPath("CanGoBack"),
-                Mode = BindingMode.OneWay,
+                Source              = _webView2Runtime,
+                Path                = new PropertyPath("CanGoBack"),
+                Mode                = BindingMode.OneWay,
                 UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
             });
             BindingOperations.SetBinding(WebView2ForwardBtn, IsEnabledProperty, new Binding
             {
-                Source = _webView2Runtime,
-                Path = new PropertyPath("CanGoForward"),
-                Mode = BindingMode.OneWay,
+                Source              = _webView2Runtime,
+                Path                = new PropertyPath("CanGoForward"),
+                Mode                = BindingMode.OneWay,
                 UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
             });
             BindingOperations.SetBinding(WebView2URLBox, TextBox.TextProperty, new Binding
             {
-                Source = _webView2Runtime,
-                Path = new PropertyPath("Source"),
-                Mode = BindingMode.OneWay,
+                Source              = _webView2Runtime,
+                Path                = new PropertyPath("Source"),
+                Mode                = BindingMode.OneWay,
                 UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
             });
         }
 
-        private void OpenInExternalBrowser(string? uri)
+        private static void OpenInExternalBrowser(string? uri)
         {
             if (string.IsNullOrWhiteSpace(uri)) return;
             
