@@ -1,9 +1,17 @@
 # Contribution Guidelines
 ## Before you Start
-- Unless otherwise stated in this project's README, please make sure to clone the source code from the `main` branch using `--recurse` parameter to pull all the submodules Collapse needs to compile.
+- Unless the README says otherwise, clone the `main` branch with the submodules Collapse needs to build:
 
-    ```git clone https://github.com/CollapseLauncher/Collapse --recurse```
-    
+    ```bash
+    git clone --branch main --recurse-submodules https://github.com/CollapseLauncher/Collapse.git
+    ```
+
+    Already cloned without submodules? Run this from the repository root:
+
+    ```bash
+    git submodule update --init --recursive
+    ```
+
 - Make sure you use the supported IDE & SDKs listed below.
 - Make sure to read the "Restriction for New Feature(s)", "Plugin System" & "Plugin Restrictions" sections below.
 - When submitting a Pull Request (PR), make sure that it is done to the same branch from which you first pulled, unless otherwise stated in the project's README, or if specifically instructed by maintainers of this project.
