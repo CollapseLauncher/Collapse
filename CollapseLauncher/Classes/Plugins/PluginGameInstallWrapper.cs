@@ -70,10 +70,10 @@ internal partial class PluginGameInstallWrapper : ProgressBase<PkgVersionPropert
     private readonly InstallProgressDelegate      _updateProgressDelegate;
     private readonly InstallProgressStateDelegate _updateProgressStatusDelegate;
     private          InstallProgressProperty      _updateProgressProperty;
+    private          double                       _lastLoggedPercentage;
     private          InstallProgressState         _currentInstallState = InstallProgressState.Idle;
     private          string                       _lastActivityStatus  = string.Empty;
-    private          float                        _lastLoggedPercentage = -1f;
-    private          bool                         _resetSpeedBaseline = true;
+    private          bool                         _resetSpeedBaseline  = true;
 
     private PerFileProgressCallbackNative? _perFileProgressDelegate;
     private GCHandle                       _perFileProgressGcHandle;
@@ -164,7 +164,7 @@ internal partial class PluginGameInstallWrapper : ProgressBase<PkgVersionPropert
                 return;
 
             long downloaded = progress->PerFileDownloadedBytes;
-            long total = progress->PerFileTotalBytes;
+            long total      = progress->PerFileTotalBytes;
 
             using (_updateStatusLock.EnterScope())
             {
@@ -177,7 +177,7 @@ internal partial class PluginGameInstallWrapper : ProgressBase<PkgVersionPropert
                 if (Status.IsProgressPerFileIndetermined && total > 0)
                     Status.IsProgressPerFileIndetermined = false;
 
-                PublishProgressUi(updateProgressBar: true);
+                PublishProgressUi();
             }
         }
         catch (Exception ex)
@@ -246,46 +246,37 @@ internal partial class PluginGameInstallWrapper : ProgressBase<PkgVersionPropert
         (int current, int total) = GetDisplayCounts();
         if (total > 0)
         {
-            Status.ActivityAll = string.Format(Locale.Current.Lang._Misc.PerFromTo, current, total);
+            Status.ActivityAll                   = string.Format(Locale.Current.Lang._Misc.PerFromTo, current, total);
             Status.IsProgressAllIndetermined     = false;
             Status.IsProgressPerFileIndetermined = false;
         }
         else if (_updateProgressProperty.AssetCountTotal > 0)
         {
-            Status.ActivityAll = string.Format(Locale.Current.Lang._Misc.PerFromTo,
-                _updateProgressProperty.AssetCount, _updateProgressProperty.AssetCountTotal);
+            Status.ActivityAll = string.Format(Locale.Current.Lang._Misc.PerFromTo, _updateProgressProperty.AssetCount, _updateProgressProperty.AssetCountTotal);
         }
     }
 
-    private void PublishProgressUi(bool updateProgressBar)
+    private void PublishStatusUi()
     {
         ApplyActivityStatusFromProperty();
 
-        bool statusChanged = !string.Equals(_lastActivityStatus, Status.ActivityStatus, StringComparison.Ordinal);
-        if (statusChanged)
+        if (_lastActivityStatus.Equals(Status.ActivityStatus, StringComparison.OrdinalIgnoreCase) ||
+            Math.Abs(Progress.ProgressAllPercentage - _lastLoggedPercentage) >= 1d)
         {
-            _lastActivityStatus = Status.ActivityStatus;
-            _lastLoggedPercentage = (float)Progress.ProgressAllPercentage;
-            Logger.WriteLine(
-                $"[PluginGameInstallWrapper::ProgressUI] {Status.ActivityStatus} | {Progress.ProgressAllPercentage:F1}%",
-                LogType.Debug, true);
+            Logger.WriteLine($"[PluginGameInstallWrapper::ProgressUI] {Status.ActivityStatus} | {Progress.ProgressAllPercentage:F1}%",
+                             LogType.Debug, true);
         }
+
+        Interlocked.Exchange(ref _lastLoggedPercentage, Progress.ProgressAllPercentage);
+        Interlocked.Exchange(ref _lastActivityStatus,   Status.ActivityStatus);
 
         UpdateStatus();
+    }
 
-        if (statusChanged || (updateProgressBar && CheckIfNeedRefreshStopwatch()))
+    private void PublishProgressUi()
+    {
+        if (CheckIfNeedRefreshStopwatch())
             UpdateProgress();
-
-        // Byte/hash progress can advance within a single file step without changing the X/Y label.
-        if (!statusChanged
-            && updateProgressBar
-            && Math.Abs(Progress.ProgressAllPercentage - _lastLoggedPercentage) >= 1f)
-        {
-            _lastLoggedPercentage = (float)Progress.ProgressAllPercentage;
-            Logger.WriteLine(
-                $"[PluginGameInstallWrapper::ProgressUI] {Status.ActivityStatus} | {Progress.ProgressAllPercentage:F1}%",
-                LogType.Debug, true);
-        }
     }
 
     [MethodImpl(MethodImplOptions.NoOptimization | MethodImplOptions.NoInlining)]
@@ -556,26 +547,26 @@ internal partial class PluginGameInstallWrapper : ProgressBase<PkgVersionPropert
                 _updateProgressProperty.AssetCount      = delegateProgress.DownloadedCount;
                 _updateProgressProperty.AssetCountTotal = delegateProgress.TotalCountToDownload;
 
-                long downloadedBytes = delegateProgress.DownloadedBytes;
+                long downloadedBytes      = delegateProgress.DownloadedBytes;
                 long downloadedBytesTotal = delegateProgress.TotalBytesToDownload;
 
                 long readDownload = 0;
                 if (_resetSpeedBaseline)
                 {
-                    _resetSpeedBaseline = false;
+                    _resetSpeedBaseline                    = false;
                     _updateProgressProperty.LastDownloaded = downloadedBytes;
                 }
                 else if (downloadedBytes >= _updateProgressProperty.LastDownloaded)
                 {
-                    readDownload = downloadedBytes - _updateProgressProperty.LastDownloaded;
+                    readDownload                           = downloadedBytes - _updateProgressProperty.LastDownloaded;
                     _updateProgressProperty.LastDownloaded = downloadedBytes;
                 }
 
                 double currentSpeed = CalculateSpeed(readDownload);
 
                 Progress.ProgressAllSizeCurrent = downloadedBytes;
-                Progress.ProgressAllSizeTotal = downloadedBytesTotal;
-                Progress.ProgressAllSpeed = currentSpeed;
+                Progress.ProgressAllSizeTotal   = downloadedBytesTotal;
+                Progress.ProgressAllSpeed       = currentSpeed;
 
                 bool useFileCountProgress = _currentInstallState is InstallProgressState.Reconciling
                     or InstallProgressState.Verify
@@ -600,9 +591,7 @@ internal partial class PluginGameInstallWrapper : ProgressBase<PkgVersionPropert
 
                 if (useFileCountProgress && _updateProgressProperty.StateCountTotal > 0)
                 {
-                    double filePercent = ConverterTool.ToPercentage(
-                        _updateProgressProperty.StateCountTotal,
-                        _updateProgressProperty.StateCount);
+                    double filePercent = ConverterTool.ToPercentage(_updateProgressProperty.StateCountTotal, _updateProgressProperty.StateCount);
                     Progress.ProgressAllPercentage = Math.Min(100d, filePercent);
                     Progress.ProgressAllTimeLeft   = TimeSpan.Zero;
                 }
@@ -617,7 +606,7 @@ internal partial class PluginGameInstallWrapper : ProgressBase<PkgVersionPropert
                         : 0;
                 }
 
-                PublishProgressUi(updateProgressBar: true);
+                PublishProgressUi();
             }
         }
         catch (Exception ex)
@@ -653,8 +642,7 @@ internal partial class PluginGameInstallWrapper : ProgressBase<PkgVersionPropert
                     }
                 }
 
-                ApplyActivityStatusFromProperty();
-                PublishProgressUi(updateProgressBar: true);
+                PublishStatusUi();
             }
         }
         catch (Exception ex)
