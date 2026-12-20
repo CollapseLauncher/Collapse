@@ -260,8 +260,9 @@ internal partial class PluginGameInstallWrapper : ProgressBase<PkgVersionPropert
     {
         ApplyActivityStatusFromProperty();
 
+        double absolutePercentDiff = Math.Abs(Progress.ProgressAllPercentage - _lastLoggedPercentage);
         if (_lastActivityStatus.Equals(Status.ActivityStatus, StringComparison.OrdinalIgnoreCase) ||
-            Math.Abs(Progress.ProgressAllPercentage - _lastLoggedPercentage) >= 1d)
+            absolutePercentDiff >= 0.01d)
         {
             Logger.WriteLine($"[PluginGameInstallWrapper::ProgressUI] {Status.ActivityStatus} | {Progress.ProgressAllPercentage:F1}%",
                              LogType.Debug, true);
