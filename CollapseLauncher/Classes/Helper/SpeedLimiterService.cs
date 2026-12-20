@@ -47,36 +47,72 @@ namespace CollapseLauncher.Helper;
 [GeneratedBindableCustomProperty]
 public partial class SpeedLimiterService : NotifyPropertyChanged
 {
+    [LibraryImport(LibName, EntryPoint = SetSharedThrottleBytesExportName)]
+    private static partial int ThrottleServiceSetSharedThrottleBytes(long bytesPerSecond, ref long burstBytes);
+
+    [LibraryImport(LibName, EntryPoint = GetSharedThrottleBytesExportName)]
+    private static partial void ThrottleServiceGetSharedThrottleBytes(ref long bytesPerSecond, ref long burstBytes);
+
+    [LibraryImport(LibName, EntryPoint = AddBytesOrWaitAsyncExportName)]
+    private static partial int ThrottleServiceAddBytesOrWaitAsync(nint     context,
+                                                                  long     readBytes,
+                                                                  nint     cancelTokenHandle,
+                                                                  out nint asyncWaitHandle);
+
+    [LibraryImport(LibName, EntryPoint = AllocContextExportName)]
+    private static partial nint AllocContext();
+
+    [LibraryImport(LibName, EntryPoint = FreeContextExportName)]
+    private static partial void FreeContext(nint context);
+
+    [LibraryImport(LibName, EntryPoint = GetVersionExportName)]
+    internal static partial void GetVersion(out int major, out int minor, out int build, out int revision);
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)]), SuppressGCTransition]
+    private static unsafe int Stub_ThrottleServiceSetSharedThrottleBytes(long bytesPerSecond, long* burstBytes)
+        => ThrottleServiceSetSharedThrottleBytes(bytesPerSecond, ref Unsafe.AsRef<long>(burstBytes));
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)]), SuppressGCTransition]
+    private static unsafe void Stub_ThrottleServiceGetSharedThrottleBytes(long* bytesPerSecond, long* burstBytes)
+        => ThrottleServiceGetSharedThrottleBytes(ref Unsafe.AsRef<long>(bytesPerSecond), ref Unsafe.AsRef<long>(burstBytes));
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)]), SuppressGCTransition]
+    private static unsafe int Stub_ThrottleServiceAddBytesOrWaitAsync(nint  context,
+                                                                      long  readBytes,
+                                                                      nint  cancelTokenHandle,
+                                                                      nint* asyncWaitHandleP)
+        => ThrottleServiceAddBytesOrWaitAsync(context, readBytes, cancelTokenHandle, out *asyncWaitHandleP);
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)]), SuppressGCTransition]
+    private static unsafe nint Stub_AllocContext() => AllocContext();
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)]), SuppressGCTransition]
+    private static unsafe void Stub_FreeContext(nint ptr) => FreeContext(ptr);
+
     private const string LibName                          = @"Lib\Hi3Helper.Throttle.dll";
     private const string SetSharedThrottleBytesExportName = "ThrottleServiceSetSharedThrottleBytes";
     private const string GetSharedThrottleBytesExportName = "ThrottleServiceGetSharedThrottleBytes";
     private const string AddBytesOrWaitAsyncExportName    = "ThrottleServiceAddBytesOrWaitAsync";
-
-    private static readonly unsafe delegate* unmanaged[Stdcall]<long, in long, int>              ThrottleServiceSetSharedThrottleBytes;
-    private static readonly unsafe delegate* unmanaged[Stdcall]<ref long, ref long, void>        ThrottleServiceGetSharedThrottleBytes;
-    private static readonly unsafe delegate* unmanaged[Stdcall]<nint, long, nint, out nint, int> ThrottleServiceAddBytesOrWaitAsync;
+    private const string AllocContextExportName           = "ThrottleServiceAllocContext";
+    private const string FreeContextExportName            = "ThrottleServiceFreeContext";
+    private const string GetVersionExportName             = "ThrottleServiceGetVersion";
 
     public static SpeedLimiterService Shared { get; } = new();
 
     public static readonly nint SetSharedThrottleBytesDelegatePtr;
     public static readonly nint GetSharedThrottleBytesDelegatePtr;
     public static readonly nint AddBytesOrWaitAsyncDelegatePtr;
+    public static readonly nint AllocContextDelegatePtr;
+    public static readonly nint FreeContextDelegatePtr;
 
     [SkipLocalsInit]
     static unsafe SpeedLimiterService()
     {
-        if (!NativeLibrary.TryLoad(LibName, out nint libHandle))
-        {
-            throw new DllNotFoundException($"Failed to load {LibName} library!");
-        }
-
-        LoadExport(libHandle, SetSharedThrottleBytesExportName, out SetSharedThrottleBytesDelegatePtr);
-        LoadExport(libHandle, GetSharedThrottleBytesExportName, out GetSharedThrottleBytesDelegatePtr);
-        LoadExport(libHandle, AddBytesOrWaitAsyncExportName,    out AddBytesOrWaitAsyncDelegatePtr);
-
-        ThrottleServiceSetSharedThrottleBytes = (delegate* unmanaged[Stdcall]<long, in long, int>)SetSharedThrottleBytesDelegatePtr;
-        ThrottleServiceGetSharedThrottleBytes = (delegate* unmanaged[Stdcall]<ref long, ref long, void>)GetSharedThrottleBytesDelegatePtr;
-        ThrottleServiceAddBytesOrWaitAsync    = (delegate* unmanaged[Stdcall]<nint, long, nint, out nint, int>)AddBytesOrWaitAsyncDelegatePtr;
+        SetSharedThrottleBytesDelegatePtr = (nint)(delegate* unmanaged[Cdecl]<long, long*, int>)&Stub_ThrottleServiceSetSharedThrottleBytes;
+        GetSharedThrottleBytesDelegatePtr = (nint)(delegate* unmanaged[Cdecl]<long*, long*, void>)&Stub_ThrottleServiceGetSharedThrottleBytes;
+        AddBytesOrWaitAsyncDelegatePtr    = (nint)(delegate* unmanaged[Cdecl]<nint, long, nint, nint*, int>)&Stub_ThrottleServiceAddBytesOrWaitAsync;
+        AllocContextDelegatePtr           = (nint)(delegate* unmanaged[Cdecl]<nint>)&Stub_AllocContext;
+        FreeContextDelegatePtr            = (nint)(delegate* unmanaged[Cdecl]<nint, void>)&Stub_FreeContext;
 
         if (Shared.IsEnabled)
         {
@@ -86,16 +122,6 @@ public partial class SpeedLimiterService : NotifyPropertyChanged
         }
 
         UpdateChanges();
-        return;
-
-        static void LoadExport(nint handle, string name, out nint exportPtr)
-        {
-            if (!NativeLibrary.TryGetExport(handle, name, out exportPtr))
-            {
-                throw new
-                    EntryPointNotFoundException($"Cannot find {AddBytesOrWaitAsyncExportName} export from library!");
-            }
-        }
     }
 
     public bool IsEnabled
@@ -129,8 +155,9 @@ public partial class SpeedLimiterService : NotifyPropertyChanged
     {
         const long burstMultiply = 2;
 
-        bool isEnabled       = Shared.IsEnabled;
-        long currentSetBytes = (long)(Shared.CurrentThrottleMebiBytes * (1 << 20));
+        bool isEnabled            = Shared.IsEnabled;
+        long currentSetBytes      = (long)(Shared.CurrentThrottleMebiBytes * (1 << 20));
+        long currentSetBurstBytes = currentSetBytes * burstMultiply;
 
         // Override throttle bytes to 0 if disabled.
         if (!isEnabled || currentSetBytes < 0)
@@ -138,7 +165,7 @@ public partial class SpeedLimiterService : NotifyPropertyChanged
             currentSetBytes = 0;
         }
 
-        int hr = ThrottleServiceSetSharedThrottleBytes(currentSetBytes, currentSetBytes * burstMultiply);
+        int hr = ThrottleServiceSetSharedThrottleBytes(currentSetBytes, ref currentSetBurstBytes);
 
         long bytesRead  = 0;
         long burstBytes = 0;
@@ -177,33 +204,13 @@ public partial class SpeedLimiterService : NotifyPropertyChanged
     /// <summary>
     /// Creates a context to be used for the speed limiter service. This context can be used into multiple instances or threads of your downloader.
     /// </summary>
-    public static unsafe nint CreateServiceContext()
-    {
-        long bytesPerSecond = 0;
-        long burstBytes     = 0;
-        ThrottleServiceGetSharedThrottleBytes(ref bytesPerSecond, ref burstBytes);
-
-        nint ptr = (nint)NativeMemory.Alloc(2, 8); // Context struct is 16 bytes in size.
-
-        // Preallocate tokens and last timestamp
-        ThrottleServiceContext* ptrContext = (ThrottleServiceContext*)ptr;
-        ptrContext->AvailableTokens = burstBytes < bytesPerSecond ? bytesPerSecond * 2 : burstBytes;
-        ptrContext->LastTimestamp   = Environment.TickCount64;
-
-        return ptr;
-    }
+    public static unsafe nint CreateServiceContext() => AllocContext();
 
     /// <summary>
     /// Free the speed limiter service context.
     /// </summary>
     /// <param name="context"></param>
-    public static unsafe void FreeServiceContext(nint context)
-    {
-        if (context != nint.Zero)
-        {
-            NativeMemory.Free((void*)context);
-        }
-    }
+    public static unsafe void FreeServiceContext(nint context) => FreeContext(context);
 
     /// <summary>
     /// Adds-up counter of the consumed bytes into the service, and await (throttle) if the target speed is already reached.<br/>
@@ -233,13 +240,6 @@ public partial class SpeedLimiterService : NotifyPropertyChanged
         op.Initialize(completionHandle, token);
 
         return op.AsValueTask();
-    }
-
-    [StructLayout(LayoutKind.Sequential, Pack = 8)] // Pack to 8 bytes to ensure aligning
-    private ref struct ThrottleServiceContext
-    {
-        public long AvailableTokens;
-        public long LastTimestamp;
     }
 
     internal sealed class NativeThrottleOperation : IValueTaskSource

@@ -12,6 +12,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Numerics;
 
 // ReSharper disable StringLiteralTypo
@@ -210,76 +211,79 @@ namespace CollapseLauncher
 
             controlButtons.AddElementToStackPanel(settingsButton, cancelButton);
 
-            EventHandler<TotalPerFileProgress> progressChangedEventHandler = (_, args) => activity?.Dispatch(() =>
-            {
-                progressBar.Value = args!.ProgressAllPercentage;
-                progressLeftSubtitle.Text = string.Format(Locale.Current.Lang?._Misc?.Speed ?? "", ConverterTool.SummarizeSizeSimple(args.ProgressAllSpeed));
-                progressRightTitle.Text = string.Format(Locale.Current.Lang?._Misc?.TimeRemainHMSFormat ?? "", args.ProgressAllTimeLeft);
-                progressRightSubtitle.Text = string.Format(Locale.Current.Lang?._UpdatePage?.UpdateHeader1 + " {0}%", args.ProgressAllPercentage);
-            });
-
-            EventHandler<TotalPerFileStatus> statusChangedEventHandler = (_, args) => activity?.Dispatch(() =>
-            {
-                progressBar.IsIndeterminate = args!.IsProgressAllIndetermined;
-                progressLeftTitle.Text = args.ActivityStatus;
-                if (args.IsCanceled)
-                {
-                    cancelButton.IsEnabled = false;
-                    settingsButton.IsEnabled = false;
-                    controlButtons.Visibility = Visibility.Collapsed;
-                    parentNotificationUI.Severity = InfoBarSeverity.Error;
-                    parentNotificationUI.Title = string.Format(Locale.Current.Lang?._BackgroundNotification?.NotifBadge_Error!, activityTitle);
-                    parentNotificationUI.IsClosable = true;
-                    parentContainer.Margin = containerClosableMargin;
-                }
-                if (args.IsCompleted)
-                {
-                    cancelButton.IsEnabled = false;
-                    settingsButton.IsEnabled = false;
-                    controlButtons.Visibility = Visibility.Collapsed;
-                    parentNotificationUI.Severity = InfoBarSeverity.Success;
-                    parentNotificationUI.Title = string.Format(Locale.Current.Lang?._BackgroundNotification?.NotifBadge_Completed!, activityTitle);
-                    parentNotificationUI.IsClosable = true;
-                    parentContainer.Margin = containerClosableMargin;
-                }
-
-                if (!args.IsRunning)
-                {
-                    return;
-                }
-
-                cancelButton.IsEnabled          = true;
-                settingsButton.IsEnabled        = true;
-                controlButtons.Visibility       = Visibility.Visible;
-                parentNotificationUI.Severity   = InfoBarSeverity.Informational;
-                parentNotificationUI.Title      = activityTitle;
-                parentNotificationUI.IsClosable = false;
-                parentContainer.Margin          = containerNotClosableMargin;
-            });
-
-            activity!.ProgressChanged += progressChangedEventHandler;
-            activity!.StatusChanged += statusChangedEventHandler;
+            activity!.ProgressChanged += UpdateProgressHandle;
+            activity!.StatusChanged   += UpdateStatusHandle;
 
             // The notification can be attached after the operation has already
             // started. Hydrate it immediately instead of waiting for another
             // progress/status event and leaving the placeholder text visible.
-            progressChangedEventHandler(activity, activity.Progress);
-            statusChangedEventHandler(activity, activity.Status);
+            UpdateProgressHandle(activity, activity.Progress);
+            UpdateStatusHandle(activity, activity.Status);
 
             activity.FlushingTrigger += (_, _) =>
             {
-                activity.ProgressChanged -= progressChangedEventHandler;
-                activity.StatusChanged -= statusChangedEventHandler;
+                activity.ProgressChanged -= UpdateProgressHandle;
+                activity.StatusChanged   -= UpdateStatusHandle;
             };
 
             parentNotificationUI.Closing += (_, _) =>
             {
-                activity.ProgressChanged -= progressChangedEventHandler;
-                activity.StatusChanged -= statusChangedEventHandler;
+                activity.ProgressChanged -= UpdateProgressHandle;
+                activity.StatusChanged   -= UpdateStatusHandle;
                 Detach(presetConfig);
             };
 
             NotificationSender.SendCustomNotification(presetConfig.GetHashCode(), parentNotificationUI);
+            return;
+
+            void UpdateStatusHandle(object sender, TotalPerFileStatus args)
+            {
+                DispatcherQueueExtensions.TryEnqueue(() =>
+                {
+                    progressBar.IsIndeterminate     = args!.IsProgressAllIndetermined;
+                    progressLeftTitle.Text          = args.ActivityStatus;
+                    cancelButton.IsEnabled          = false;
+                    settingsButton.IsEnabled        = false;
+                    controlButtons.Visibility       = Visibility.Collapsed;
+                    parentNotificationUI.IsClosable = true;
+                    parentContainer.Margin          = containerClosableMargin;
+
+                    if (args.IsCanceled)
+                    {
+                        parentNotificationUI.Severity = InfoBarSeverity.Error;
+                        parentNotificationUI.Title = string.Format(Locale.Current.Lang?._BackgroundNotification?.NotifBadge_Error!, activityTitle);
+                    }
+                    if (args.IsCompleted)
+                    {
+                        parentNotificationUI.Severity = InfoBarSeverity.Success;
+                        parentNotificationUI.Title = string.Format(Locale.Current.Lang?._BackgroundNotification?.NotifBadge_Completed!, activityTitle);
+                    }
+
+                    if (!args.IsRunning)
+                    {
+                        return;
+                    }
+
+                    cancelButton.IsEnabled          = true;
+                    settingsButton.IsEnabled        = true;
+                    controlButtons.Visibility       = Visibility.Visible;
+                    parentNotificationUI.Severity   = InfoBarSeverity.Informational;
+                    parentNotificationUI.Title      = activityTitle;
+                    parentNotificationUI.IsClosable = false;
+                    parentContainer.Margin          = containerNotClosableMargin;
+                });
+            }
+
+            void UpdateProgressHandle(object sender, TotalPerFileProgress args)
+            {
+                DispatcherQueueExtensions.TryEnqueue(() =>
+                {
+                    progressBar.Value = args!.ProgressAllPercentage;
+                    progressLeftSubtitle.Text = string.Format(Locale.Current.Lang?._Misc?.Speed ?? "", ConverterTool.SummarizeSizeSimple(args.ProgressAllSpeed));
+                    progressRightTitle.Text = string.Format(CultureInfo.InvariantCulture, Locale.Current.Lang?._Misc?.TimeRemainHMSFormat ?? "", args.ProgressAllTimeLeft);
+                    progressRightSubtitle.Text = string.Format(CultureInfo.InvariantCulture, Locale.Current.Lang?._UpdatePage?.UpdateHeader1 + " {0}%", args.ProgressAllPercentage);
+                });
+            }
         }
     }
 }

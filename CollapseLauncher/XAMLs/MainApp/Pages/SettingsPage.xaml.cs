@@ -1544,17 +1544,10 @@ namespace CollapseLauncher.Pages
             }  
             set
             {
-                // Automatically replace libsql protocol to https
-                if (value.Contains("libsql://", StringComparison.InvariantCultureIgnoreCase))
-                    value = value.Replace("libsql", "https");
-                if (!value.Contains("https://"))
-                {
-                    DbUriTextBox.Text = DbHandler.Uri;
-                    return;
-                }
+                string normalized = DbHandler.NormalizeUri(value) ?? string.Empty;
 
-                DbUriTextBox.Text = value;
-                _dbUrl            = value;
+                DbUriTextBox.Text = normalized;
+                _dbUrl            = normalized;
 
                 ShowDbWarningStatus(Locale.Current.Lang?._SettingsPage?.Database_Warning_PropertyChanged);
             }

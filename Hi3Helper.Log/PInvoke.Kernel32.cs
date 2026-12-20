@@ -27,6 +27,9 @@ internal static partial class PInvoke
         [DllImport(LibName, EntryPoint = "AllocConsole", SetLastError = true)]
         public static extern int AllocConsole();
 
+        [DllImport(LibName, EntryPoint = "GetConsoleProcessList", SetLastError = true)]
+        public static extern unsafe uint GetConsoleProcessList(uint* lpdwProcessList, uint dwProcessCount);
+
         [DllImport(LibName, EntryPoint = "CreateFileW", SetLastError = true)]
         public static extern nint CreateFile(nint lpFileName,
                                              uint dwDesiredAccess,

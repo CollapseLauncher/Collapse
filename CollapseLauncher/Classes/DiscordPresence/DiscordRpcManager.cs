@@ -11,6 +11,7 @@ using Hi3Helper.Shared.Region;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Channels;
@@ -20,6 +21,22 @@ using System.Threading.Channels;
 #nullable enable
 namespace CollapseLauncher.DiscordPresence;
 
+public static class DiscordAppId
+{
+    public const ulong Default = 1138126643592970251;
+
+    public static Dictionary<string, ulong> BuiltInIds = new(StringComparer.OrdinalIgnoreCase)
+    {
+        { "Honkai: Star Rail",   1124153902959431780 },
+        { "Honkai: Nexus Anima", 1584109447712743424 },
+        { "Honkai Impact 3rd",   1124126288370737314 },
+        { "Genshin Impact",      1124137436650426509 },
+        { "Zenless Zone Zero",   1124154024879456276 },
+        { "Petit Planet",        1584107682397421570 },
+        { "Nodusfall",           1584109727640592477 }
+    };
+}
+
 public partial class DiscordRpcManager : IDisposable
 {
     public bool IsDisposed;
@@ -28,7 +45,7 @@ public partial class DiscordRpcManager : IDisposable
     public readonly Thread                 PresenceSetThread;
     public readonly Channel<RichPresence?> PresenceSetChannel;
 
-    private ulong               _lastPresenceId = LauncherConfig.AppDiscordApplicationID;
+    private ulong               _lastPresenceId = DiscordAppId.Default;
     private DiscordActivityType _lastActivityStatus;
 
     private readonly EventWaitHandle _isReadyWaitHandle = new(false, EventResetMode.ManualReset);
@@ -180,7 +197,7 @@ public partial class DiscordRpcManager : IDisposable
         }
 
         ulong presenceId = _lastPresenceId == 0
-            ? LauncherConfig.AppDiscordApplicationID
+            ? DiscordAppId.Default
             : _lastPresenceId;
 
         // Initialize new client and replace the field atomically.
@@ -273,21 +290,20 @@ public partial class DiscordRpcManager : IDisposable
 
     private static ulong GetDiscordPresenceId(PresetConfig presetConfig)
     {
-        return presetConfig.GameName switch
+        if (!string.IsNullOrEmpty(presetConfig.GameName) &&
+            DiscordAppId.BuiltInIds.TryGetValue(presetConfig.GameName, out ulong appId))
         {
-            "Honkai: Star Rail" => LauncherConfig.AppDiscordApplicationIDHsr,
-            "Honkai Impact 3rd" => LauncherConfig.AppDiscordApplicationIDHi3,
-            "Genshin Impact"    => LauncherConfig.AppDiscordApplicationIDGi,
-            "Zenless Zone Zero" => LauncherConfig.AppDiscordApplicationIDZzz,
-            _                   => TryGetPresenceFromPlugin(presetConfig)
-        };
+            return appId;
+        }
+
+        return TryGetPresenceFromPlugin(presetConfig);
 
         static ulong TryGetPresenceFromPlugin(PresetConfig presetConfig)
         {
             if (presetConfig is not PluginPresetConfigWrapper { DiscordPresenceContext: { IsFeatureAvailable: true } discordContext } ||
                 discordContext.PresenceId == 0)
             {
-                return LauncherConfig.AppDiscordApplicationID; // Default
+                return DiscordAppId.Default; // Default
             }
 
             return discordContext.PresenceId;
@@ -383,7 +399,7 @@ public partial class DiscordRpcManager : IDisposable
                                   out smallIconTooltip,
                                   out bool isPluginGame);
 
-            largeIconUrl ??= isPluginGame ? CollapseLogoExt : $"game-{presetConfig?.GameType.ToString().ToLower()}-logo";
+            largeIconUrl ??= isPluginGame ? CollapseLogoExt : $"game-{presetConfig?.GameType.ToString().ToLowerInvariant()}-logo";
             largeIconTooltip ??= $"{translatedGameName} - {translatedGameRegion}";
             smallIconUrl ??= isPluginGame ? CollapseLogoExt : DefaultLauncherLogo;
             smallIconTooltip ??= DefaultLauncherLogoTooltip;
