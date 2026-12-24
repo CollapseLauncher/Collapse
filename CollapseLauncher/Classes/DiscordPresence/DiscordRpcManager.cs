@@ -33,7 +33,8 @@ public static class DiscordAppId
         { "Genshin Impact",      1124137436650426509 },
         { "Zenless Zone Zero",   1124154024879456276 },
         { "Petit Planet",        1584107682397421570 },
-        { "Nodusfall",           1584109727640592477 }
+        { "Nodusfall",           1584109727640592477 },
+        { "Varsapura",           1585667175195213949 }
     };
 }
 
