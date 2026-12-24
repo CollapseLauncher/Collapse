@@ -297,17 +297,15 @@ public partial class DiscordRpcManager : IDisposable
             return appId;
         }
 
-        return TryGetPresenceFromPlugin(presetConfig);
+        return TryGetPresenceFromPresetConfig(presetConfig);
 
-        static ulong TryGetPresenceFromPlugin(PresetConfig presetConfig)
+        static ulong TryGetPresenceFromPresetConfig(PresetConfig presetConfig)
         {
-            if (presetConfig is not PluginPresetConfigWrapper { DiscordPresenceContext: { IsFeatureAvailable: true } discordContext } ||
-                discordContext.PresenceId == 0)
-            {
-                return DiscordAppId.Default; // Default
-            }
+            ulong presenceId = presetConfig.DiscordPresenceID;
+            if (presenceId != 0)
+                return presenceId;
 
-            return discordContext.PresenceId;
+            return DiscordAppId.Default; // Default
         }
     }
 
@@ -387,9 +385,9 @@ public partial class DiscordRpcManager : IDisposable
             Unsafe.SkipInit(out smallIconUrl);
             Unsafe.SkipInit(out smallIconTooltip);
 
-            string? currentGameName   = presetConfig?.GameName;
-            string? currentGameRegion = presetConfig?.ZoneName;
-            string? translatedGameName   = MetadataHelper.GetTranslatedTitle(currentGameName);
+            string? currentGameName    = presetConfig?.GameName;
+            string? currentGameRegion  = presetConfig?.ZoneName;
+            string? translatedGameName = MetadataHelper.GetTranslatedTitle(currentGameName);
             translatedGameRegion = MetadataHelper.GetTranslatedRegion(currentGameRegion);
 
             // Try to get icons from plugin if available.
@@ -402,7 +400,7 @@ public partial class DiscordRpcManager : IDisposable
 
             largeIconUrl ??= isPluginGame ? CollapseLogoExt : $"game-{presetConfig?.GameType.ToString().ToLowerInvariant()}-logo";
             largeIconTooltip ??= $"{translatedGameName} - {translatedGameRegion}";
-            smallIconUrl ??= isPluginGame ? CollapseLogoExt : DefaultLauncherLogo;
+            smallIconUrl ??= CollapseLogoExt;
             smallIconTooltip ??= DefaultLauncherLogoTooltip;
         }
 

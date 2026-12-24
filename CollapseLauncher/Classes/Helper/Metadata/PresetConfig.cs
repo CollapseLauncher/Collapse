@@ -540,6 +540,8 @@ namespace CollapseLauncher.Helper.Metadata
         public int? SubChannelID           { get; init; }
         public int? SteamGameID            { get; init; }
 
+        public virtual ulong DiscordPresenceID { get; init; }
+
         public Dictionary<string, GameDataTemplate>? GameDataTemplates { get; init; } = new();
         public Dictionary<string, SteamGameProp>?    ZoneSteamAssets   { get; init; } = new();
 

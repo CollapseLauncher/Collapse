@@ -25,7 +25,7 @@ public partial class PluginPresetConfigWrapper : PresetConfig, IDisposable
 {
     public           DiscordPresenceExtension.DiscordPresenceContext    DiscordPresenceContext { get; }
     public           GameManagerExtension.RunGameFromGameManagerContext RunGameContext         { get; }
-    public           GameSettingsExtension.GameSettingsContext          GameSettingsContext     { get; }
+    public           GameSettingsExtension.GameSettingsContext          GameSettingsContext    { get; }
     public readonly  PluginInfo                                         PluginInfo;
     public readonly  IPlugin                                            Plugin;
     private readonly IPluginPresetConfig                                _config;
@@ -280,6 +280,25 @@ public partial class PluginPresetConfigWrapper : PresetConfig, IDisposable
             _config.comGet_GameMainLanguage(out string result);
             return result;
         }
+    }
+
+    public override ulong DiscordPresenceID
+    {
+        get
+        {
+            if (field != 0)
+            {
+                return field;
+            }
+
+            if (DiscordPresenceContext is { IsFeatureAvailable: true })
+            {
+                field = DiscordPresenceContext.PresenceId;
+            }
+
+            return field;
+        }
+        init;
     }
 
     private         int? _hashID;
