@@ -35,7 +35,7 @@ public partial class LayeredBackgroundImage
         private static readonly ILogger ThisLogger = ILoggerHelper.GetILogger(nameof(LayeredBackgroundImage) + "::" + nameof(SourceContext));
         private static int _currentSourceContextCounter;
 
-        private static unsafe delegate* unmanaged[Stdcall, SuppressGCTransition]<nint, nint, int> IMediaPlayer5_CopyFrameToVideoSurface;
+        private static unsafe delegate* unmanaged[Stdcall]<nint, nint, int> IMediaPlayer5_CopyFrameToVideoSurface;
 
         private static readonly Guid IID_IMediaPlayer5 = new("cfe537fd-f86a-4446-bf4d-c8e792b7b4b3");
 
@@ -46,29 +46,42 @@ public partial class LayeredBackgroundImage
 
         public LayeredBackgroundImage ParentElement { get; init; }
 
-        private nint _playerAbi;
+        // Guards _playerAbi against frame callbacks running on Media Foundation worker threads.
+        private readonly Lock _frameLock = new();
+        private volatile bool _frameSinkClosed;
+        private          nint _playerAbi;
         public MediaPlayer? Player
         {
             get;
             unsafe set
             {
-                nint oldPlayerAbi = Interlocked.Exchange(ref _playerAbi, nint.Zero);
+                nint newPlayerAbi = nint.Zero;
+                (value as IWinRTObject)?.NativeObject?.TryAs(IID_IMediaPlayer5, out newPlayerAbi);
+                if (newPlayerAbi != nint.Zero && IMediaPlayer5_CopyFrameToVideoSurface == null)
+                    IMediaPlayer5_CopyFrameToVideoSurface = (delegate* unmanaged[Stdcall]<nint, nint, int>)(*(*(void***)newPlayerAbi + 10));
+
+                MediaPlayer? oldPlayer = field;
+                if (!ReferenceEquals(oldPlayer, value))
+                {
+                    oldPlayer?.MediaOpened -= PlayerOnUpdateCanvasSize;
+                    value?.MediaOpened     += PlayerOnUpdateCanvasSize;
+
+                    if (PlayerPresenter != null)
+                    {
+                        oldPlayer?.VideoFrameAvailable -= PlayerOnVideoFrameAvailable;
+                        value?.VideoFrameAvailable     += PlayerOnVideoFrameAvailable;
+                    }
+                }
+
+                nint oldPlayerAbi;
+                using (_frameLock.EnterScope())
+                {
+                    oldPlayerAbi = _playerAbi;
+                    _playerAbi   = newPlayerAbi;
+                    field        = value;
+                }
+
                 if (oldPlayerAbi != nint.Zero) Marshal.Release(oldPlayerAbi);
-
-                if (value == null)
-                {
-                    field?.MediaOpened -= PlayerOnUpdateCanvasSize;
-                }
-                else
-                {
-                    value.MediaOpened += PlayerOnUpdateCanvasSize;
-                }
-
-                (value as IWinRTObject)?.NativeObject?.TryAs(IID_IMediaPlayer5, out _playerAbi);
-                if (_playerAbi != nint.Zero && IMediaPlayer5_CopyFrameToVideoSurface == null)
-                    IMediaPlayer5_CopyFrameToVideoSurface = (delegate* unmanaged[Stdcall, SuppressGCTransition]<nint, nint, int>)(*(*(void***)_playerAbi + 10));
-
-                field = value;
             }
         }
 
@@ -118,14 +131,18 @@ public partial class LayeredBackgroundImage
             _cachedPlayerHeight = (int)sender.PlaybackSession.NaturalVideoHeight;
         }
 
-        [SuppressGCTransition]
         private void PlayerOnVideoFrameAvailable(MediaPlayer sender, object args)
         {
-            PlayerPresenter?.DrawUnsafe(DrawConsumer, _cachedPlayerWidth, _cachedPlayerHeight);
+            using (_frameLock.EnterScope())
+            {
+                if (_frameSinkClosed || _playerAbi == nint.Zero)
+                    return;
+
+                PlayerPresenter?.DrawUnsafe(DrawConsumer, _cachedPlayerWidth, _cachedPlayerHeight);
+            }
             return;
 
             [SkipLocalsInit]
-            [SuppressGCTransition]
             unsafe void DrawConsumer(nint surfaceAbi)
                 => IMediaPlayer5_CopyFrameToVideoSurface(_playerAbi, surfaceAbi);
         }
@@ -321,6 +338,8 @@ public partial class LayeredBackgroundImage
             SourceLoadingCts.Dispose();
             SourceLoadingCts = null!;
 
+            _frameSinkClosed = true;
+
             Player?.MediaOpened         -= PlayerOnUpdateCanvasSize;
             Player?.VideoFrameAvailable -= PlayerOnVideoFrameAvailable;
             Player?.Pause();
@@ -331,10 +350,20 @@ public partial class LayeredBackgroundImage
             // Skidaddle Skidoddle, your COM object is now a noodle!
             // -- Early dispose the underneath ABI earlier for MediaPlayer and supposedly,
             //    WinRT's MediaSource objects.
-            nint oldPlayerAbi = Interlocked.Exchange(ref _playerAbi, nint.Zero);
+            // Taking _frameLock waits for an in-flight frame copy to finish.
+            // Never dispose the player while holding it: MediaPlayer teardown may wait on its frame callbacks.
+            nint oldPlayerAbi;
+            using (_frameLock.EnterScope())
+                oldPlayerAbi = Interlocked.Exchange(ref _playerAbi, nint.Zero);
             if (oldPlayerAbi != nint.Zero) Marshal.Release(oldPlayerAbi);
-            DisposeObject(Player);
+
+            // Release the copy target before its source player goes away.
+            DisposeObject(PlayerPresenter);
+            PlayerPresenter = null;
+
+            MediaPlayer? player = Player;
             Player = null;
+            DisposeObject(player);
 
             DisposeObject(MediaSource);
             MediaSource = null;
@@ -344,9 +373,6 @@ public partial class LayeredBackgroundImage
                 DisposeObject(Source);
                 Source = null;
             }
-
-            DisposeObject(PlayerPresenter);
-            PlayerPresenter = null;
         }
 
         private static void DisposeObject<T>(T? obj)
