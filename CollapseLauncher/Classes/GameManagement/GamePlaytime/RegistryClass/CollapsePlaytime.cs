@@ -263,7 +263,9 @@ namespace CollapseLauncher.GamePlaytime
         #region Utility
         private static bool IsDifferentMonth(DateTime date1, DateTime date2) => date1.Year != date2.Year || date1.Month != date2.Month;
 
-        private static bool IsDifferentWeek(DateTime date1, DateTime date2) => date1.Year != date2.Year || ISOWeek.GetWeekOfYear(date1) != ISOWeek.GetWeekOfYear(date2);
+        private static bool IsDifferentWeek(DateTime date1, DateTime date2) =>
+            ISOWeek.GetYear(date1) != ISOWeek.GetYear(date2) ||
+            ISOWeek.GetWeekOfYear(date1) != ISOWeek.GetWeekOfYear(date2);
         #endregion
 
         #region Database Extension
