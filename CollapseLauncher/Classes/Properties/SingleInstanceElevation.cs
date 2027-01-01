@@ -62,7 +62,7 @@ namespace CollapseLauncher
         internal static bool EnsureSingleInstance(string[] args)
         {
             bool isElevated    = IsProcessElevated();
-            bool isInteractive = IsInteractiveLaunch(args);
+            bool isInteractive = ArgumentParser.IsInteractiveCommand(args);
 
             // Helper / updater modes keep running elevated in their own process (same as the previous
             // requireAdministrator manifest) and never take part in interactive instance reuse.
@@ -138,28 +138,6 @@ namespace CollapseLauncher
             {
                 return false;
             }
-        }
-
-        private static bool IsInteractiveLaunch(string[] args)
-        {
-            if (args.Length == 0)
-            {
-                return true;
-            }
-
-            string first = args[0];
-            if (first.StartsWith("collapse://", StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-
-            string command = first.TrimStart('-', '/').ToLowerInvariant();
-            return command switch
-            {
-                "hi3cacheupdate" or "update" or "elevateupdate" or "takeownership"
-                    or "migrate" or "migratebhi3l" or "movesteam" or "generatevelopackmetadata" => false,
-                _ => true
-            };
         }
 
         private static bool TryRegisterElevatedInstance(bool allowMultipleInstance)
@@ -451,9 +429,9 @@ namespace CollapseLauncher
 
         private static void RelaunchElevated(string[] args)
         {
+            string arguments = string.Join(' ', args.Select(QuoteArgument));
             try
             {
-                string arguments = string.Join(' ', args.Select(QuoteArgument));
                 ProcessStartInfo startInfo = new()
                 {
                     FileName         = LauncherConfig.AppExecutablePath,
@@ -466,11 +444,13 @@ namespace CollapseLauncher
             }
             catch (Win32Exception ex) when (ex.NativeErrorCode == ErrorCancelled)
             {
-                // The user cancelled the UAC prompt; exit quietly.
+                // The user explicitly cancelled the UAC prompt; exit quietly without reporting an error.
             }
-            catch
+            catch (Exception ex)
             {
-                // Elevation is required by the launcher; exit quietly if it cannot be started.
+                // Do not fail silently on elevation errors (e.g. Smart App Control or antivirus blocking runas):
+                // bubble up to Main's top-level handler so SpawnFatalErrorConsole reports the cause to the user.
+                throw new Exception($"Failed to launch an elevated instance of Collapse Launcher via \"runas\". Reason: {ex.Message}", ex);
             }
         }
 

@@ -18,6 +18,35 @@ namespace CollapseLauncher
     {
         private static readonly List<string> AllowedProtocolCommands = ["tray", "open"];
 
+        /// <summary>
+        /// Subcommands that run in non-interactive helper/updater modes rather than opening the main launcher UI.
+        /// SingleInstanceElevation uses this list to decide whether to bypass single-instance reuse.
+        /// Keep it in sync with non-interactive cases in ParseArguments' switch below.
+        /// </summary>
+        private static readonly string[] NonInteractiveCommands =
+        [
+            "hi3cacheupdate", "update", "elevateupdate", "takeownership",
+            "migrate", "migratebhi3l", "movesteam", "generatevelopackmetadata"
+        ];
+
+        public static bool IsInteractiveCommand(string[] args)
+        {
+            if (args.Length == 0)
+            {
+                return true;
+            }
+
+            string first = args[0];
+            if (first.StartsWith("collapse://", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            string command = first.TrimStart('-', '/').ToLowerInvariant();
+            return Array.IndexOf(NonInteractiveCommands, command) < 0;
+        }
+
+
         private static RootCommand _rootCommand     = new();
 
         private const string OptsKeyInput     = "--input";
@@ -71,6 +100,9 @@ namespace CollapseLauncher
                 }
             }
 
+            // NOTE: When adding a new command here, if it runs in a non-interactive helper/updater mode,
+            // also add its name to NonInteractiveCommands above so SingleInstanceElevation does not
+            // treat it as an interactive launcher launch (and forward/redirect it to a running instance).
             switch (args[0].ToLower())
             {
                 case "hi3cacheupdate":
