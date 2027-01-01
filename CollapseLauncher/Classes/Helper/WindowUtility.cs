@@ -564,9 +564,40 @@ namespace CollapseLauncher.Helper
             const uint WM_QUERYENDSESSION = 0x0011;
             const uint WM_ENDSESSION      = 0x0016;
             const uint WM_DROPFILES       = 0x0233;
+            const uint WM_SIZE            = 0x0005;
 
             switch (msg)
             {
+                case WM_SIZE:
+                    {
+                        const uint SIZE_RESTORED  = 0;
+                        const uint SIZE_MINIMIZED = 1;
+                        const uint SIZE_MAXIMIZED = 2;
+
+                        if (wParam == SIZE_MINIMIZED)
+                        {
+                            // SC_MINIMIZE / WM_SHOWWINDOW already handle collapsing; only run once.
+                            if (CurrentWindow?.Content is { Visibility: not Visibility.Collapsed })
+                            {
+                                ImageBackgroundManager.Shared.SetWindowMinimizeEvent();
+                                InnerLauncherConfig.m_homePage?.StopCarouselSlideshow();
+                                ToggleDeferVisibility(Visibility.Collapsed, FlushSharedCanvasDevice);
+                            }
+                        }
+                        else if (wParam == SIZE_RESTORED || wParam == SIZE_MAXIMIZED)
+                        {
+                            // Restoring via ShowWindow(SW_RESTORE), taskbar click or Alt+Tab does not send
+                            // SC_RESTORE, so restore collapsed content when the window comes back.
+                            if (CurrentWindow?.Content is { Visibility: not Visibility.Visible })
+                            {
+                                ImageBackgroundManager.Shared.SetWindowRestoreEvent();
+                                InnerLauncherConfig.m_homePage?.StartCarouselSlideshow();
+                                ToggleDeferVisibility(Visibility.Visible);
+                            }
+                        }
+
+                        break;
+                    }
                 case WM_ACTIVATE:
                     {
                         switch (wParam)
@@ -753,7 +784,15 @@ namespace CollapseLauncher.Helper
                 ref SystemBackdrop? lastBackdrop =
                     ref CollectionsMarshal.GetValueRefOrAddDefault(_windowBackdrops, currentWindow.GetHashCode(), out _);
 
-                currentWindow.SystemBackdrop     = visibility == Visibility.Collapsed ? null : lastBackdrop;
+                // Cache the non-null backdrop before clearing it so restore can actually put it back.
+                if (visibility == Visibility.Collapsed)
+                {
+                    lastBackdrop ??= currentWindow.SystemBackdrop;
+                }
+
+                currentWindow.SystemBackdrop     = visibility == Visibility.Collapsed
+                    ? null
+                    : lastBackdrop ?? currentWindow.SystemBackdrop;
                 currentWindow.Content.Visibility = visibility;
 
                 CancellationTokenSource newCts = new();
@@ -1039,6 +1078,66 @@ namespace CollapseLauncher.Helper
         #endregion
 
         #region Tray Icon Invoker
+        /// <summary>
+        /// Brings the main window back to the foreground, restoring it from the tray or from a minimized state.
+        /// Also used when a second launcher instance activates the already-running elevated instance.
+        /// </summary>
+        public static void BringMainWindowToForeground()
+        {
+            if (CurrentWindow is not { } currentWindow || currentWindow.IsObjectDisposed())
+            {
+                return;
+            }
+
+            nint windowHandle = CurrentWindowPtr;
+            if (windowHandle == nint.Zero)
+            {
+                return;
+            }
+
+            if (currentWindow is MainWindow { _TrayIcon: { } trayIcon })
+            {
+                trayIcon.BringToForeground();
+            }
+            else
+            {
+                PInvoke.ShowWindow(windowHandle, 9); // SW_RESTORE
+                PInvoke.SetForegroundWindow(windowHandle);
+            }
+
+            // ShowWindow(SW_RESTORE) does not send WM_SYSCOMMAND/SC_RESTORE (nor WM_SHOWWINDOW) to this
+            // window, so content collapsed on minimize/hide would remain hidden as a blank white window.
+            // Restore it explicitly and unconditionally (the restore is idempotent).
+            RestoreMainWindowContentFromMinimize();
+        }
+
+        private static void RestoreMainWindowContentFromMinimize()
+        {
+            if (CurrentWindow is not { } currentWindow || currentWindow.IsObjectDisposed())
+            {
+                return;
+            }
+
+            ref SystemBackdrop? lastBackdrop =
+                ref CollectionsMarshal.GetValueRefOrAddDefault(_windowBackdrops, currentWindow.GetHashCode(), out _);
+
+            // Only fill in a missing backdrop from cache; never overwrite a valid backdrop with null.
+            if (currentWindow.SystemBackdrop == null && lastBackdrop != null)
+            {
+                currentWindow.SystemBackdrop = lastBackdrop;
+            }
+
+            currentWindow.Content.Visibility = Visibility.Visible;
+
+            CancellationTokenSource newCts = new();
+            CancellationTokenSource? oldCts = Interlocked.Exchange(ref _gcJobMinimizedCts, newCts);
+            oldCts?.Cancel();
+            oldCts?.Dispose();
+
+            ImageBackgroundManager.Shared.SetWindowRestoreEvent();
+            InnerLauncherConfig.m_homePage?.StartCarouselSlideshow();
+        }
+
         /// <summary>
         ///     <inheritdoc cref="TrayIcon.ToggleMainVisibility" />
         /// </summary>

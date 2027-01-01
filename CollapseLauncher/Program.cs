@@ -73,6 +73,13 @@ namespace CollapseLauncher
                 // Initialize Application Configs and apply default settings.
                 InitAppPreset();
 
+                // Handle single-instance + UAC: reuse an already running elevated instance when
+                // enabled, otherwise elevate once via runas instead of prompting on every launch.
+                if (!SingleInstanceElevation.EnsureSingleInstance(args))
+                {
+                    return;
+                }
+
                 // Use custom Dll import resolver
                 NativeLibrary.SetDllImportResolver(Assembly.GetExecutingAssembly(), CollapsePInvoke.DllImportResolver);
 
@@ -741,6 +748,10 @@ namespace CollapseLauncher
 
         public static void ForceRestart()
         {
+            // Release the single-instance semaphore first so the restarted process does not
+            // mistake this shutting-down instance for an active instance to activate.
+            SingleInstanceElevation.ReleaseInstanceSemaphore();
+
             // Workaround to artificially start new process and wait for the current one to be killed.
             using Process? cmdProc = Process.Start(new ProcessStartInfo
             {
