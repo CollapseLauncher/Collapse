@@ -845,6 +845,12 @@ namespace CollapseLauncher.Pages
             set => LauncherConfig.IsMultipleInstanceEnabled = value;
         }
 
+        private bool IsSingleInstanceReuseEnabled
+        {
+            get => LauncherConfig.IsSingleInstanceReuseEnabled;
+            set => LauncherConfig.IsSingleInstanceReuseEnabled = value;
+        }
+
 #if !DISABLEDISCORD
         private bool IsDiscordRpcEnabled
         {

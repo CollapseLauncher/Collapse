@@ -490,6 +490,7 @@
     "Debug_SendRemoteCrashData": "Send anonymous crash reports to developers",
     "Debug_SendRemoteCrashData_EnvVarDisablement": "This setting is disabled due to 'DISABLE_SENTRY' environment variable being set to true.",
     "Debug_MultipleInstance": "Allow running multiple instances of Collapse",
+    "Debug_SingleInstanceReuse": "Reuse running instance to skip repeated UAC prompts (takes effect after restart)",
     "Debug_CustomDialogBtn": "[DBG] Spawn Custom Dialog",
 
     "ChangeRegionWarning_Toggle": "Show Region Change Warning",

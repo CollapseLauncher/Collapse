@@ -361,6 +361,12 @@ namespace Hi3Helper.Shared.Region
             set => SetAndSaveConfigValue("EnableMultipleInstance", value);
         }
 
+        public static bool IsSingleInstanceReuseEnabled
+        {
+            get => GetAppConfigValue("EnableSingleInstanceReuse");
+            set => SetAndSaveConfigValue("EnableSingleInstanceReuse", value);
+        }
+
         public static bool IsShowRegionChangeWarning
         {
             get => GetAppConfigValue("ShowRegionChangeWarning");
@@ -499,6 +505,7 @@ namespace Hi3Helper.Shared.Region
         #endif
             { "SendRemoteCrashData", true },
             { "EnableMultipleInstance", false },
+            { "EnableSingleInstanceReuse", true },
             { "DontAskUpdate", false },
             { "ThemeMode", IniValue.Create(AppThemeMode.Default) },
             { "AppLanguage", "en-us" },

@@ -2235,6 +2235,11 @@
                                           IsOn="{x:Bind IsMultipleInstanceEnabled, Mode=TwoWay}"
                                           OffContent="{x:Bind helper:Locale.Current.Lang._Misc.Disabled, Mode=OneWay}"
                                           OnContent="{x:Bind helper:Locale.Current.Lang._Misc.Enabled, Mode=OneWay}" />
+                            <ToggleSwitch Margin="0,4"
+                                          Header="{x:Bind helper:Locale.Current.Lang._SettingsPage.Debug_SingleInstanceReuse, Mode=OneWay}"
+                                          IsOn="{x:Bind IsSingleInstanceReuseEnabled, Mode=TwoWay}"
+                                          OffContent="{x:Bind helper:Locale.Current.Lang._Misc.Disabled, Mode=OneWay}"
+                                          OnContent="{x:Bind helper:Locale.Current.Lang._Misc.Enabled, Mode=OneWay}" />
                             <Grid>
                                 <Border Background="Transparent"
                                         ToolTipService.ToolTip="{x:Bind helper:Locale.Current.Lang._SettingsPage.LowerCollapsePrioOnGameLaunch_Tooltip, Mode=OneWay}" />

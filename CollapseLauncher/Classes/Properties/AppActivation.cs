@@ -59,15 +59,26 @@ namespace CollapseLauncher
                 return;
 
             var args = e.Data as ILaunchActivatedEventArgs;
-            ArgumentParser.ResetRootCommand();
-            m_arguments = new Arguments();
 
             // Matches anything that is between two \" or " and anything that is not a space.
             IEnumerable<string> splitArgs = MatchDoubleOrEscapedQuote()
                 .Matches(args!.Arguments)
                 .Select(x => x.Value.Trim('"'));
 
-            ArgumentParser.ParseArguments(splitArgs.Skip(1).ToArray());
+            HandleActivatedArguments(splitArgs.Skip(1).ToArray());
+        }
+
+        /// <summary>
+        /// Parses and applies activation arguments (already split, excluding the executable path)
+        /// coming either from AppInstance redirection or from an activation forwarded by a later
+        /// process. Callers handle the IsMultipleInstanceEnabled policy.
+        /// </summary>
+        internal static void HandleActivatedArguments(string[] args)
+        {
+            ArgumentParser.ResetRootCommand();
+            m_arguments = new Arguments();
+
+            ArgumentParser.ParseArguments(args);
 
             if (m_arguments.StartGame != null)
             {
